@@ -13,6 +13,7 @@ env:
 
 jobs:
   test:
+    if: ${{ !startsWith(github.event.release.tag_name, 'winui3-') }}
     strategy:
       matrix:
         os: [windows-latest, ubuntu-latest]

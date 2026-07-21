@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="BililiveRecorder.WinUI.Pages.ToolboxRemuxPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <ScrollViewer
+        x:Name="PageScrollViewer"
+        HorizontalContentAlignment="Stretch"
+        HorizontalScrollBarVisibility="Disabled"
+        HorizontalScrollMode="Disabled">
+        <StackPanel
+            HorizontalAlignment="Stretch"
+            Padding="24,16,24,28"
+            Spacing="16">
+            <StackPanel Spacing="5">
+                <TextBlock Style="{StaticResource SectionTitleStyle}" Text="FLV 转 MP4" />
+                <TextBlock Style="{StaticResource PageSubtitleStyle}" Text="使用应用随附的 FFmpeg 进行无重新编码转封装。" />
+            </StackPanel>
+
+            <InfoBar x:Name="RuntimeInfoBar" IsClosable="False" IsOpen="True" Severity="Informational" Title="正在检测运行环境" />
+
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel Spacing="14">
+                    <TextBlock FontWeight="SemiBold" Text="输入与输出" />
+                    <Grid ColumnSpacing="10">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                        <TextBox Header="FLV 源文件" PlaceholderText="选择需要转封装的 .flv 文件" Text="{x:Bind ViewModel.InputPath, Mode=TwoWay}" />
+                        <Button Grid.Column="1" Margin="0,24,0,0" Click="PickInput_Click">浏览</Button>
+                    </Grid>
+                    <Grid ColumnSpacing="10">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                        <TextBox Header="MP4 输出文件" PlaceholderText="选择保存位置" Text="{x:Bind ViewModel.OutputPath, Mode=TwoWay}" />
+                        <Button Grid.Column="1" Margin="0,24,0,0" Click="PickOutput_Click">另存为</Button>
+                    </Grid>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button x:Name="RemuxButton" Style="{StaticResource AccentButtonStyle}" Click="Remux_Click">
+                            <StackPanel Orientation="Horizontal" Spacing="7"><FontIcon Glyph="&#xE8B5;" /><TextBlock Text="开始转封装" /></StackPanel>
+                        </Button>
+                        <ProgressRing x:Name="RemuxProgress" Width="20" Height="20" IsActive="False" />
+                    </StackPanel>
+                    <TextBlock x:Name="ResultText" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="转封装不会重新编码视频或音频，速度取决于磁盘读写能力。" TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel Spacing="7">
+                    <TextBlock FontWeight="SemiBold" Text="使用提醒" />
+                    <TextBlock Style="{StaticResource PageSubtitleStyle}" Text="仅支持 FLV 到 MP4；若录播文件本身异常，请先使用“录播修复”。转封装时磁盘 I/O 较高，录制中的文件不建议同时处理。" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

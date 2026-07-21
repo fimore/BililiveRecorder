@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="BililiveRecorder.WinUI.Pages.ToolboxDanmakuMergerPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:BililiveRecorder.WinUI.ViewModels">
+
+    <ScrollViewer
+        x:Name="PageScrollViewer"
+        HorizontalContentAlignment="Stretch"
+        HorizontalScrollBarVisibility="Disabled"
+        HorizontalScrollMode="Disabled">
+        <StackPanel
+            HorizontalAlignment="Stretch"
+            Padding="24,16,24,28"
+            Spacing="16">
+            <StackPanel Spacing="5">
+                <TextBlock Style="{StaticResource SectionTitleStyle}" Text="弹幕合并" />
+                <TextBlock Style="{StaticResource PageSubtitleStyle}" Text="读取多个录播弹幕 XML 的开始时间，按顺序合并为一个新的 XML 文件。" />
+            </StackPanel>
+
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel Spacing="12">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button x:Name="AddButton" Style="{StaticResource AccentButtonStyle}" Click="AddFiles_Click">
+                            <StackPanel Orientation="Horizontal" Spacing="7"><FontIcon Glyph="&#xE710;" /><TextBlock Text="添加 XML" /></StackPanel>
+                        </Button>
+                        <Button x:Name="MergeButton" Click="Merge_Click">
+                            <StackPanel Orientation="Horizontal" Spacing="7"><FontIcon Glyph="&#xE8AB;" /><TextBlock Text="合并并保存" /></StackPanel>
+                        </Button>
+                        <ProgressRing x:Name="MergeProgress" Width="20" Height="20" IsActive="False" />
+                    </StackPanel>
+                    <InfoBar x:Name="StatusBar" IsClosable="False" IsOpen="True" Severity="Informational" Title="准备就绪" Message="至少添加两个包含 BililiveRecorderRecordInfo 的 XML 文件。" />
+                    <ListView x:Name="FilesList" ItemsSource="{x:Bind ViewModel.Files, Mode=OneWay}" SelectionMode="None" MinHeight="120">
+                        <ListView.ItemTemplate>
+                            <DataTemplate x:DataType="vm:DanmakuFileItemViewModel">
+                                <Grid Padding="4,8" ColumnSpacing="12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="110" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Spacing="2">
+                                        <TextBlock Text="{x:Bind Path}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Style="{StaticResource PageSubtitleStyle}" Text="{x:Bind StartTimeText}" />
+                                    </StackPanel>
+                                    <NumberBox Grid.Column="1" Header="偏移量 (秒)" SmallChange="1" SpinButtonPlacementMode="Inline" Value="{x:Bind Offset, Mode=TwoWay}" />
+                                    <Button Grid.Column="2" VerticalAlignment="Center" Tag="{Binding}" Click="RemoveFile_Click"><FontIcon Glyph="&#xE74D;" /></Button>
+                                </Grid>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardStyle}">
+                <TextBlock Style="{StaticResource PageSubtitleStyle}" Text="添加文件时会自动按录制开始时间计算偏移量。你可以在合并前调整每一个偏移量；原始 XML 文件不会被修改。" />
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

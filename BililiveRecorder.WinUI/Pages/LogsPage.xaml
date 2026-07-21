@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="BililiveRecorder.WinUI.Pages.LogsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:services="using:BililiveRecorder.WinUI.Services">
+
+    <Grid MaxWidth="1520" HorizontalAlignment="Stretch" Padding="{StaticResource PagePadding}" RowSpacing="18">
+        <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
+        <Grid ColumnSpacing="16">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Spacing="6">
+                <TextBlock Style="{StaticResource PageTitleStyle}" Text="实时日志" />
+                <TextBlock Style="{StaticResource PageSubtitleStyle}" Text="显示当前会话最近 250 条日志，并自动跟随新消息。" />
+            </StackPanel>
+            <ComboBox
+                x:Name="LogLevelFilterBox"
+                Grid.Column="1"
+                MinWidth="168"
+                Header="日志级别"
+                SelectedIndex="0"
+                SelectionChanged="LogLevelFilterBox_SelectionChanged">
+                <ComboBoxItem Tag="All" Content="全部级别" />
+                <ComboBoxItem Tag="Debug" Content="调试" />
+                <ComboBoxItem Tag="Information" Content="信息" />
+                <ComboBoxItem Tag="Warning" Content="警告" />
+                <ComboBoxItem Tag="Error" Content="错误与严重错误" />
+            </ComboBox>
+        </Grid>
+        <Border Grid.Row="1" Style="{StaticResource CardStyle}" Padding="0">
+            <ListView x:Name="LogsList" IsItemClickEnabled="False" SelectionMode="None" ItemsSource="{Binding FilteredEntries}" ScrollViewer.VerticalScrollBarVisibility="Auto">
+                <ListView.ItemTemplate>
+                    <DataTemplate x:DataType="services:UiLogEntry">
+                        <Grid Padding="16,10" ColumnSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="72" />
+                                <ColumnDefinition Width="90" />
+                                <ColumnDefinition Width="72" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock VerticalAlignment="Top" FontFamily="Consolas" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind TimeText}" />
+                            <TextBlock Grid.Column="1" VerticalAlignment="Top" FontFamily="Consolas" FontWeight="SemiBold" Text="{x:Bind LevelText}" />
+                            <TextBlock Grid.Column="2" VerticalAlignment="Top" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind RoomId}" />
+                            <TextBlock Grid.Column="3" TextWrapping="Wrap" Text="{x:Bind Message}" />
+                        </Grid>
+                    </DataTemplate>
+                </ListView.ItemTemplate>
+                <ListView.ItemContainerStyle>
+                    <Style TargetType="ListViewItem">
+                        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                        <Setter Property="Padding" Value="0" />
+                    </Style>
+                </ListView.ItemContainerStyle>
+            </ListView>
+        </Border>
+    </Grid>
+</Page>

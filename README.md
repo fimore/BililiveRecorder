@@ -12,6 +12,14 @@
 
 [简体中文 README | Simplified Chinese](README_CN.md)
 
+> [!NOTE]
+> This fork contains an **unofficial native WinUI 3 desktop refactor** based on
+> [BililiveRecorder/BililiveRecorder](https://github.com/BililiveRecorder/BililiveRecorder)
+> `dev@3e388e6`. The recorder, FLV repair, and media-processing core continue to use
+> `BililiveRecorder.Core`, `BililiveRecorder.Flv`, and `BililiveRecorder.ToolBox`.
+> See [the WinUI 3 release documentation](BililiveRecorder.WinUI/README.md) for scope,
+> attribution, installation, and build instructions. This is not an upstream official release.
+
 GitHub is a global platform, and theoretically, everyone should use English. But since this project is mostly meant for Chinese user and rely on a Chinese website [BiliBili](https://live.bilibili.com) ([_wikipedia_](https://en.wikipedia.org/wiki/Bilibili)), most things related to this project like code comments, documentations and other related repositories are written in Chinese. This README file will always use English so people like _you_ can understand what is this, and perhaps make some use out of it.
 
 Software UI is available in
@@ -22,6 +30,10 @@ Software UI is available in
 - English
 
 ## Installation
+
+The native WinUI 3 fork is available from the
+[fimore/BililiveRecorder releases](https://github.com/fimore/BililiveRecorder/releases) page.
+It is an unofficial, self-contained Windows 10/11 x64 build and does not include auto update.
 
 See [rec.danmuji.org](https://rec.danmuji.org) (in Chinese) for Windows installer with auto update.
 

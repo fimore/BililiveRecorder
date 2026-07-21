@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="BililiveRecorder.WinUI.Controls.AddRoomCard"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Border Style="{StaticResource ToolbarCardStyle}">
+        <Grid ColumnSpacing="12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Border Width="42" Height="42" CornerRadius="8" Background="{ThemeResource AccentFillColorSecondaryBrush}">
+                <FontIcon HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="18" Glyph="&#xE710;" />
+            </Border>
+            <TextBox
+                x:Name="RoomInputTextBox"
+                Grid.Column="1"
+                VerticalAlignment="Center"
+                AutomationProperties.Name="房间号或直播间地址"
+                Header="添加直播间"
+                KeyDown="RoomInputTextBox_KeyDown"
+                PlaceholderText="输入房间号或 https://live.bilibili.com/…" />
+            <Button Grid.Column="2" VerticalAlignment="Bottom" Click="AddButton_Click" Content="添加房间" Style="{StaticResource AccentButtonStyle}" />
+        </Grid>
+    </Border>
+</UserControl>

@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="BililiveRecorder.WinUI.Pages.AboutPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer
+        x:Name="PageScrollViewer"
+        HorizontalContentAlignment="Center"
+        HorizontalScrollBarVisibility="Disabled">
+        <StackPanel
+            Width="{Binding ViewportWidth, ElementName=PageScrollViewer, Mode=OneWay}"
+            MaxWidth="980"
+            HorizontalAlignment="Center"
+            Padding="{StaticResource PagePadding}"
+            Spacing="20">
+            <TextBlock Style="{StaticResource PageTitleStyle}" Text="关于" />
+            <Border Style="{StaticResource CardStyle}" Padding="28">
+                <StackPanel HorizontalAlignment="Center" Spacing="12">
+                    <Border Width="76" Height="76" CornerRadius="20" Background="{ThemeResource AccentFillColorSecondaryBrush}">
+                        <FontIcon HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="38" Glyph="&#xE768;" />
+                    </Border>
+                    <TextBlock FontSize="24" FontWeight="SemiBold" Text="BililiveRecorder" />
+                    <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Native WinUI 3 · Windows App SDK 2.2" />
+                    <TextBlock MaxWidth="640" Text="本版本基于开源项目 BililiveRecorder/BililiveRecorder 的 dev@3e388e6 进行原生 WinUI 3 桌面界面重构。录制核心继续沿用 BililiveRecorder.Core、BililiveRecorder.Flv 和 BililiveRecorder.ToolBox。此版本为第三方修改版，并非上游官方发布。" TextAlignment="Center" TextWrapping="Wrap" />
+                    <TextBlock MaxWidth="640" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="GNU GPL v3 · 原项目 Copyright © 2018–2025 Genteure 及贡献者 · WinUI 3 修改日期 2026-07-18" TextAlignment="Center" TextWrapping="Wrap" />
+                    <StackPanel HorizontalAlignment="Center" Orientation="Horizontal" Spacing="8">
+                        <HyperlinkButton Content="WinUI 3 重构源码" NavigateUri="https://github.com/fimore/BililiveRecorder" />
+                        <HyperlinkButton Content="上游 BililiveRecorder 项目" NavigateUri="https://github.com/BililiveRecorder/BililiveRecorder" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

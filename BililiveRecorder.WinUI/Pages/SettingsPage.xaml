@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="BililiveRecorder.WinUI.Pages.SettingsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:converters="using:BililiveRecorder.WinUI.Converters">
+
+    <Page.Resources>
+        <converters:UIntToDoubleConverter x:Name="UIntToDoubleConverter" />
+    </Page.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel MaxWidth="1080" HorizontalAlignment="Stretch" Padding="{StaticResource PagePadding}" Spacing="20">
+            <StackPanel Spacing="6">
+                <TextBlock Style="{StaticResource PageTitleStyle}" Text="录制设置" />
+                <TextBlock Style="{StaticResource PageSubtitleStyle}" Text="这些设置会写入当前工作目录的 config.json。" />
+            </StackPanel>
+
+            <InfoBar x:Name="UnavailableInfoBar" IsOpen="False" IsClosable="False" Severity="Warning" Title="尚未连接工作目录" Message="请先在概览页选择或打开一个录播工作目录。" />
+
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel Spacing="16">
+                    <TextBlock Style="{StaticResource SectionTitleStyle}" Text="录制方式" />
+                    <Grid ColumnSpacing="16" RowSpacing="14">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="160" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <TextBlock VerticalAlignment="Center" Text="录制模式" />
+                        <ComboBox x:Name="RecordModeBox" Grid.Column="1" HorizontalAlignment="Left" MinWidth="220" SelectionChanged="RecordModeBox_SelectionChanged">
+                            <ComboBoxItem Tag="Standard" Content="标准 FLV 录制" />
+                            <ComboBoxItem Tag="RawData" Content="原始数据录制" />
+                        </ComboBox>
+                        <TextBlock Grid.Row="1" VerticalAlignment="Center" Text="分段方式" />
+                        <ComboBox x:Name="CuttingModeBox" Grid.Row="1" Grid.Column="1" HorizontalAlignment="Left" MinWidth="220" SelectionChanged="CuttingModeBox_SelectionChanged">
+                            <ComboBoxItem Tag="Disabled" Content="不自动分段" />
+                            <ComboBoxItem Tag="ByTime" Content="按时间分段" />
+                            <ComboBoxItem Tag="BySize" Content="按文件大小分段" />
+                        </ComboBox>
+                        <TextBlock Grid.Row="2" VerticalAlignment="Center" Text="分段数值" />
+                        <NumberBox Grid.Row="2" Grid.Column="1" HorizontalAlignment="Left" MinWidth="220" Minimum="1" SmallChange="1" SpinButtonPlacementMode="Compact" Value="{Binding GlobalConfig.CuttingNumber, Converter={StaticResource UIntToDoubleConverter}, Mode=TwoWay}" />
+                        <TextBlock Grid.Row="3" VerticalAlignment="Center" Text="标题变化时分段" />
+                        <ToggleSwitch Grid.Row="3" Grid.Column="1" IsOn="{Binding GlobalConfig.CuttingByTitle, Mode=TwoWay}" OffContent="关闭" OnContent="开启" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel Spacing="16">
+                    <TextBlock Style="{StaticResource SectionTitleStyle}" Text="弹幕与直播信息" />
+                    <ToggleSwitch Header="录制弹幕" IsOn="{Binding GlobalConfig.RecordDanmaku, Mode=TwoWay}" OffContent="不录制" OnContent="录制" />
+                    <Grid Margin="16,0,0,0" ColumnSpacing="16" RowSpacing="10">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <ToggleSwitch Header="原始弹幕数据" IsOn="{Binding GlobalConfig.RecordDanmakuRaw, Mode=TwoWay}" />
+                        <ToggleSwitch Grid.Column="1" Header="SuperChat" IsOn="{Binding GlobalConfig.RecordDanmakuSuperChat, Mode=TwoWay}" />
+                        <ToggleSwitch Grid.Row="1" Header="礼物" IsOn="{Binding GlobalConfig.RecordDanmakuGift, Mode=TwoWay}" />
+                        <ToggleSwitch Grid.Row="1" Grid.Column="1" Header="上船" IsOn="{Binding GlobalConfig.RecordDanmakuGuard, Mode=TwoWay}" />
+                    </Grid>
+                    <ToggleSwitch Header="保存直播封面" IsOn="{Binding GlobalConfig.SaveStreamCover, Mode=TwoWay}" OffContent="不保存" OnContent="保存" />
+                    <ToggleSwitch Header="开播时显示系统通知" IsOn="{Binding GlobalConfig.WpfNotifyStreamStart, Mode=TwoWay}" OffContent="关闭" OnContent="开启" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel Spacing="16">
+                    <TextBlock Style="{StaticResource SectionTitleStyle}" Text="文件与画质" />
+                    <TextBox Header="直播画质" PlaceholderText="例如 avc10000,hevc10000" Text="{Binding GlobalConfig.RecordingQuality, Mode=TwoWay}" />
+                    <TextBox
+                        x:Name="FileNameTemplateTextBox"
+                        Header="录制文件名模板"
+                        AcceptsReturn="True"
+                        MinHeight="80"
+                        Text="{Binding GlobalConfig.FileNameRecordTemplate, Mode=TwoWay}"
+                        TextWrapping="Wrap" />
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Button x:Name="TestFileNameTemplateButton" Click="TestFileNameTemplateButton_Click">
+                            <StackPanel Orientation="Horizontal" Spacing="7">
+                                <FontIcon Glyph="&#xE9D9;" />
+                                <TextBlock Text="测试文件名" />
+                            </StackPanel>
+                        </Button>
+                        <TextBlock
+                            Grid.Column="1"
+                            VerticalAlignment="Center"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Text="使用房间数据生成预览，不会创建文件或保存设置。"
+                            TextWrapping="Wrap" />
+                    </Grid>
+                    <InfoBar
+                        x:Name="FileNameTestInfoBar"
+                        IsClosable="True"
+                        IsOpen="False">
+                        <InfoBar.Content>
+                            <TextBox
+                                x:Name="FileNameTestOutputTextBox"
+                                Header="输出文件名"
+                                HorizontalAlignment="Stretch"
+                                IsReadOnly="True"
+                                Margin="0,0,0,12"
+                                MinHeight="48"
+                                TextWrapping="Wrap" />
+                        </InfoBar.Content>
+                    </InfoBar>
+                    <TextBox Header="不录制的标题匹配正则" PlaceholderText="每行一条或使用现有格式" AcceptsReturn="True" MinHeight="72" TextWrapping="Wrap" Text="{Binding GlobalConfig.TitleFilterPatterns, Mode=TwoWay}" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel Spacing="16">
+                    <StackPanel Spacing="4">
+                        <TextBlock Style="{StaticResource SectionTitleStyle}" Text="Webhook" />
+                        <TextBlock
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Text="每行填写一个 HTTP/HTTPS 地址，保存后用于发送录制事件通知。"
+                            TextWrapping="Wrap" />
+                    </StackPanel>
+                    <TextBox
+                        Header="Webhook v2"
+                        AcceptsReturn="True"
+                        MinHeight="104"
+                        PlaceholderText="推荐使用；支持直播流、录制会话和文件状态事件"
+                        Text="{Binding GlobalConfig.WebHookUrlsV2, Mode=TwoWay}"
+                        TextWrapping="Wrap"
+                        ScrollViewer.VerticalScrollBarVisibility="Auto" />
+                    <TextBox
+                        Header="Webhook v1（兼容旧版）"
+                        AcceptsReturn="True"
+                        MinHeight="104"
+                        PlaceholderText="仅在录制文件完成时发送通知"
+                        Text="{Binding GlobalConfig.WebHookUrls, Mode=TwoWay}"
+                        TextWrapping="Wrap"
+                        ScrollViewer.VerticalScrollBarVisibility="Auto" />
+                </StackPanel>
+            </Border>
+
+            <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" Spacing="12">
+                <TextBlock x:Name="SaveHintText" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                <Button Click="SaveButton_Click" Style="{StaticResource AccentButtonStyle}">
+                    <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE74E;" /><TextBlock Text="保存设置" /></StackPanel>
+                </Button>
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

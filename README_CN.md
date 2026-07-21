@@ -10,7 +10,19 @@
 
 </div>
 
+> [!NOTE]
+> 本 Fork 包含一个**非官方原生 WinUI 3 桌面界面重构版**，基于
+> [BililiveRecorder/BililiveRecorder](https://github.com/BililiveRecorder/BililiveRecorder)
+> 的 `dev@3e388e6`。录制、FLV 修复和媒体处理核心继续沿用
+> `BililiveRecorder.Core`、`BililiveRecorder.Flv` 与 `BililiveRecorder.ToolBox`。
+> 重构范围、归属、安装和构建说明请参阅 [WinUI 3 发布文档](BililiveRecorder.WinUI/README.md)。
+> 本版本不是上游官方发行版。
+
 ## 安装
+
+原生 WinUI 3 重构版请从
+[fimore/BililiveRecorder Releases](https://github.com/fimore/BililiveRecorder/releases) 下载。
+这是非官方的 Windows 10/11 x64 自包含版本，暂不包含自动更新。
 
 在 [rec.danmuji.org](https://rec.danmuji.org) 提供了有自动更新功能的安装包。
 
