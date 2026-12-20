@@ -7,12 +7,14 @@ public sealed class TrayIconService : IDisposable
     private const int WindowProcIndex = -4;
     private const uint CallbackMessage = 0x8000 + 0x37;
     private const uint NotifyIconAdd = 0x00000000;
+    private const uint NotifyIconModify = 0x00000001;
     private const uint NotifyIconDelete = 0x00000002;
     private const uint NotifyIconSetVersion = 0x00000004;
     private const uint NotifyIconVersion4 = 4;
     private const uint NotifyIconMessage = 0x00000001;
     private const uint NotifyIconIcon = 0x00000002;
     private const uint NotifyIconTip = 0x00000004;
+    private const uint NotifyIconInfo = 0x00000010;
     private const uint ImageIcon = 1;
     private const uint LoadFromFile = 0x00000010;
     private const uint LoadDefaultSize = 0x00000040;
@@ -20,6 +22,7 @@ public sealed class TrayIconService : IDisposable
     private const uint MouseRightButtonUp = 0x0205;
     private const uint NotifyIconSelect = 0x0400;
     private const uint NotifyIconKeySelect = 0x0401;
+    private const uint BalloonUserClick = 0x0405;
     private const uint ContextMenu = 0x007B;
     private const uint MenuString = 0x00000000;
     private const uint TrackReturnCommand = 0x0100;
@@ -61,12 +64,29 @@ public sealed class TrayIconService : IDisposable
 
     public event EventHandler? ExitRequested;
 
+    public bool ShowNotification(string title, string message)
+    {
+        if (this.disposed)
+            return false;
+
+        var data = this.iconData;
+        data.Flags = NotifyIconInfo;
+        data.InfoTitle = Truncate(title, 63);
+        data.Info = Truncate(message, 255);
+        return ShellNotifyIcon(NotifyIconModify, ref data);
+    }
+
+    // NOTIFYICONDATA reserves one UTF-16 unit in each buffer for the terminator.
+    internal static string Truncate(string text, int limit) => text.Length <= limit
+        ? text
+        : text[..(char.IsHighSurrogate(text[limit - 1]) ? limit - 1 : limit)];
+
     private nint WindowProc(nint hwnd, uint message, nint wParam, nint lParam)
     {
         if (message == CallbackMessage)
         {
             var mouseMessage = unchecked((uint)(long)lParam) & 0xFFFF;
-            if (mouseMessage is MouseLeftButtonUp or NotifyIconSelect or NotifyIconKeySelect)
+            if (mouseMessage is MouseLeftButtonUp or NotifyIconSelect or NotifyIconKeySelect or BalloonUserClick)
                 OpenRequested?.Invoke(this, EventArgs.Empty);
             else if (mouseMessage is MouseRightButtonUp or ContextMenu)
                 ShowContextMenu();

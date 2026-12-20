@@ -28,6 +28,8 @@ public sealed class RoomItemViewModel : INotifyPropertyChanged, IDisposable
 
     internal IRoom Room => this.room;
 
+    internal Core.Config.V3.ConfigV3 Config => this.recorder.Config;
+
     public Guid Id => this.room.ObjectId;
 
     public int RoomId => this.room.RoomConfig.RoomId;
@@ -104,20 +106,20 @@ public sealed class RoomItemViewModel : INotifyPropertyChanged, IDisposable
 
     public Task RefreshAsync() => this.room.RefreshRoomInfoAsync();
 
-    public void ToggleMonitoring()
+    public bool ToggleMonitoring()
     {
         this.room.RoomConfig.AutoRecord = !this.room.RoomConfig.AutoRecord;
-        this.recorder.SaveConfig();
-        PublishAll();
+        return SaveConfig();
     }
 
     public Task OpenInBrowserAsync() => Windows.System.Launcher.LaunchUriAsync(
         new Uri($"https://live.bilibili.com/{RoomId}")).AsTask();
 
-    public void SaveConfig()
+    private bool SaveConfig()
     {
         this.recorder.SaveConfig();
         PublishAll();
+        return this.recorder.Config.LastSaveSucceeded;
     }
 
     private void Source_PropertyChanged(object? sender, PropertyChangedEventArgs e) => SchedulePublish();

@@ -272,20 +272,19 @@ namespace BililiveRecorder.Core.Recording
 
         private void StatsRule_StatsUpdated(object? sender, RecordingStatsEventArgs e)
         {
-            switch (this.room.RoomConfig.CuttingMode)
-            {
-                case CuttingMode.ByTime:
-                    if (e.FileMaxTimestamp > this.room.RoomConfig.CuttingNumber * 60u * 1000u)
-                        this.splitFileRule.SetSplitBeforeFlag();
-                    break;
-                case CuttingMode.BySize:
-                    if ((e.CurrentFileSize + (e.OutputVideoBytes * 1.1) + e.OutputAudioBytes) / (1024d * 1024d) > this.room.RoomConfig.CuttingNumber)
-                        this.splitFileRule.SetSplitBeforeFlag();
-                    break;
-            }
+            if (ShouldSplit(this.room.RoomConfig.CuttingMode, this.room.RoomConfig.CuttingNumber, e))
+                this.splitFileRule.SetSplitBeforeFlag();
 
             this.OnRecordingStats(e);
         }
+
+        internal static bool ShouldSplit(CuttingMode mode, uint threshold, RecordingStatsEventArgs stats) =>
+            threshold > 0 && mode switch
+            {
+                CuttingMode.ByTime => stats.FileMaxTimestamp > threshold * 60_000L,
+                CuttingMode.BySize => stats.CurrentFileSize + stats.OutputVideoBytes * 1.1 + stats.OutputAudioBytes > threshold * 1024d * 1024d,
+                _ => false
+            };
 
         internal class WriterTargetProvider : IFlvWriterTargetProvider
         {

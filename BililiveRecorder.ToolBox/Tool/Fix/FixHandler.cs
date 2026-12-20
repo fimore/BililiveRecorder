@@ -170,7 +170,8 @@ namespace BililiveRecorder.ToolBox.Tool.Fix
                             var path = Path.ChangeExtension(request.OutputBase, $"fix_p{i + 1:D3}.brec.xml");
                             outputPaths.Add(path);
 
-                            using var file = XmlWriter.Create(File.Create(path), new()
+                            using var output = File.Open(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+                            using var file = XmlWriter.Create(output, new()
                             {
                                 Encoding = Encoding.UTF8,
                                 Indent = true

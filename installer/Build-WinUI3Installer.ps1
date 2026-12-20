@@ -2,7 +2,7 @@
 param(
     [Parameter()]
     [ValidatePattern('^\d+\.\d+\.\d+\.\d+$')]
-    [string] $Version = '2.18.1.1'
+    [string] $Version = '2.18.1.2'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -76,7 +76,7 @@ Copy-Item -LiteralPath (Join-Path $repositoryRoot 'LICENSE') -Destination $publi
 Copy-Item -LiteralPath (Join-Path $repositoryRoot 'NOTICE-WINUI3.md') -Destination $publishDirectory
 Copy-Item -LiteralPath (Join-Path $repositoryRoot 'BililiveRecorder.WinUI\README.md') -Destination (Join-Path $publishDirectory 'README-WINUI3.md')
 
-foreach ($requiredFile in 'BililiveRecorder.WinUI.exe', 'BililiveRecorder.WinUI.pri', 'App.xbf', 'MainWindow.xbf', 'coreclr.dll', 'hostfxr.dll', 'Microsoft.WindowsAppRuntime.dll', 'Microsoft.ui.xaml.dll', 'Microsoft.UI.pri', 'LICENSE', 'NOTICE-WINUI3.md') {
+foreach ($requiredFile in 'BililiveRecorder.WinUI.exe', 'BililiveRecorder.WinUI.pri', 'App.xbf', 'MainWindow.xbf', 'coreclr.dll', 'hostfxr.dll', 'Microsoft.WindowsAppRuntime.dll', 'Microsoft.ui.xaml.dll', 'Microsoft.UI.pri', 'lib\miniffmpeg', 'LICENSE', 'NOTICE-WINUI3.md') {
     if (-not (Test-Path -LiteralPath (Join-Path $publishDirectory $requiredFile))) {
         throw "Self-contained publish output is missing required file: $requiredFile"
     }

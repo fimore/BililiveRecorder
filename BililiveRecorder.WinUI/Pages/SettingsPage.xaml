@@ -44,7 +44,7 @@
                             <ComboBoxItem Tag="BySize" Content="按文件大小分段" />
                         </ComboBox>
                         <TextBlock Grid.Row="2" VerticalAlignment="Center" Text="分段数值" />
-                        <NumberBox Grid.Row="2" Grid.Column="1" HorizontalAlignment="Left" MinWidth="220" Minimum="1" SmallChange="1" SpinButtonPlacementMode="Compact" Value="{Binding GlobalConfig.CuttingNumber, Converter={StaticResource UIntToDoubleConverter}, Mode=TwoWay}" />
+                        <NumberBox x:Name="CuttingNumberBox" Grid.Row="2" Grid.Column="1" HorizontalAlignment="Left" MinWidth="220" Minimum="1" Maximum="4294967295" SmallChange="1" SpinButtonPlacementMode="Compact" Value="{Binding GlobalConfig.CuttingNumber, Converter={StaticResource UIntToDoubleConverter}, ConverterParameter=Count, Mode=TwoWay}" />
                         <TextBlock Grid.Row="3" VerticalAlignment="Center" Text="标题变化时分段" />
                         <ToggleSwitch Grid.Row="3" Grid.Column="1" IsOn="{Binding GlobalConfig.CuttingByTitle, Mode=TwoWay}" OffContent="关闭" OnContent="开启" />
                     </Grid>
@@ -147,12 +147,16 @@
                 </StackPanel>
             </Border>
 
-            <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" Spacing="12">
-                <TextBlock x:Name="SaveHintText" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                <Button Click="SaveButton_Click" Style="{StaticResource AccentButtonStyle}">
+            <Grid ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="SaveHintText" VerticalAlignment="Center" HorizontalAlignment="Right" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                <Button Grid.Column="1" Click="SaveButton_Click" Style="{StaticResource AccentButtonStyle}">
                     <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE74E;" /><TextBlock Text="保存设置" /></StackPanel>
                 </Button>
-            </StackPanel>
+            </Grid>
         </StackPanel>
     </ScrollViewer>
 </Page>

@@ -21,7 +21,11 @@
         HorizontalScrollBarVisibility="Disabled"
         VerticalScrollBarVisibility="Auto">
         <StackPanel MinWidth="420" Spacing="18">
-            <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="仅覆盖当前房间的录制配置；未改动的高级选项继续继承全局设置。" TextWrapping="Wrap" />
+            <StackPanel Spacing="8">
+                <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="只覆盖改动的选项。恢复全局设置不影响自动监控，点击保存后生效。" TextWrapping="Wrap" />
+                <Button Click="RestoreDefaults_Click" Content="将本页选项恢复为全局设置" />
+                <InfoBar x:Name="SaveErrorBar" IsOpen="False" IsClosable="False" Severity="Error" />
+            </StackPanel>
 
             <StackPanel Spacing="8">
                 <TextBlock FontWeight="SemiBold" Text="监控与录制" />
@@ -42,7 +46,7 @@
                     <ComboBoxItem Content="按时间分段" />
                     <ComboBoxItem Content="按文件大小分段" />
                 </ComboBox>
-                <NumberBox x:Name="CuttingNumberBox" Header="分段数值" Minimum="0" SpinButtonPlacementMode="Compact" />
+                <NumberBox x:Name="CuttingNumberBox" Header="分段数值（分钟或 MiB）" Minimum="1" Maximum="4294967295" SpinButtonPlacementMode="Compact" />
                 <ToggleSwitch x:Name="CuttingByTitleToggle" Header="直播标题变化时切分文件" OffContent="关闭" OnContent="开启" />
             </StackPanel>
 

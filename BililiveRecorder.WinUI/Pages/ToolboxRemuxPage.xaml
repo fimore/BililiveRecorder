@@ -25,18 +25,19 @@
                     <TextBlock FontWeight="SemiBold" Text="输入与输出" />
                     <Grid ColumnSpacing="10">
                         <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                        <TextBox Header="FLV 源文件" PlaceholderText="选择需要转封装的 .flv 文件" Text="{x:Bind ViewModel.InputPath, Mode=TwoWay}" />
-                        <Button Grid.Column="1" Margin="0,24,0,0" Click="PickInput_Click">浏览</Button>
+                        <TextBox x:Name="InputBox" Header="FLV 源文件" PlaceholderText="选择需要转封装的 .flv 文件" Text="{x:Bind ViewModel.InputPath, Mode=TwoWay}" />
+                        <Button x:Name="PickInputButton" Grid.Column="1" Margin="0,24,0,0" Click="PickInput_Click">浏览</Button>
                     </Grid>
                     <Grid ColumnSpacing="10">
                         <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                        <TextBox Header="MP4 输出文件" PlaceholderText="选择保存位置" Text="{x:Bind ViewModel.OutputPath, Mode=TwoWay}" />
-                        <Button Grid.Column="1" Margin="0,24,0,0" Click="PickOutput_Click">另存为</Button>
+                        <TextBox x:Name="OutputBox" Header="MP4 输出文件" PlaceholderText="选择保存位置" Text="{x:Bind ViewModel.OutputPath, Mode=TwoWay}" />
+                        <Button x:Name="PickOutputButton" Grid.Column="1" Margin="0,24,0,0" Click="PickOutput_Click">另存为</Button>
                     </Grid>
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <Button x:Name="RemuxButton" Style="{StaticResource AccentButtonStyle}" Click="Remux_Click">
                             <StackPanel Orientation="Horizontal" Spacing="7"><FontIcon Glyph="&#xE8B5;" /><TextBlock Text="开始转封装" /></StackPanel>
                         </Button>
+                        <Button x:Name="CancelButton" IsEnabled="False" Click="Cancel_Click">取消</Button>
                         <ProgressRing x:Name="RemuxProgress" Width="20" Height="20" IsActive="False" />
                     </StackPanel>
                     <TextBlock x:Name="ResultText" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="转封装不会重新编码视频或音频，速度取决于磁盘读写能力。" TextWrapping="Wrap" />

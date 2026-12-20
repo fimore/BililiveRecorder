@@ -45,7 +45,7 @@ public sealed partial class RoomsPage : Page
         if (ViewModel.TryAddRoom(input, out var error))
         {
             AddRoomControl.Clear();
-            ShowMessage("房间已添加", "正在获取直播间信息。", InfoBarSeverity.Success);
+            ShowRoomChange("房间已添加", "正在获取直播间信息。");
         }
         else
         {
@@ -68,7 +68,7 @@ public sealed partial class RoomsPage : Page
         if (await dialog.ShowAsync() == ContentDialogResult.Primary)
         {
             ViewModel.Remove(room);
-            ShowMessage("房间已删除", $"已移除房间 {room.RoomId}。", InfoBarSeverity.Success);
+            ShowRoomChange("房间已删除", $"已移除房间 {room.RoomId}。");
         }
     }
 
@@ -82,19 +82,29 @@ public sealed partial class RoomsPage : Page
     private void EnableAllMonitoring_Click(object sender, RoutedEventArgs e)
     {
         ViewModel.SetMonitoringForAll(true);
-        ShowMessage("自动监控已开启", "所有房间都会在开播后自动开始录制。", InfoBarSeverity.Success);
+        ShowRoomChange("自动监控已开启", "所有房间都会在开播后自动开始录制。");
     }
 
     private void DisableAllMonitoring_Click(object sender, RoutedEventArgs e)
     {
         ViewModel.SetMonitoringForAll(false);
-        ShowMessage("自动监控已关闭", "现有录制不会被强制停止。", InfoBarSeverity.Warning);
+        ShowRoomChange("自动监控已关闭", "现有录制不会被强制停止。", InfoBarSeverity.Warning);
     }
 
     private void SaveButton_Click(object sender, RoutedEventArgs e)
     {
-        ViewModel.Save();
-        ShowMessage("配置已保存", "房间列表与单房设置已写入 config.json。", InfoBarSeverity.Success);
+        if (ViewModel.Save())
+            ShowMessage("配置已保存", "房间列表与单房设置已写入 config.json。", InfoBarSeverity.Success);
+        else
+            ShowMessage("保存失败", Services.RecorderSession.SaveError, InfoBarSeverity.Error);
+    }
+
+    private void ShowRoomChange(string title, string message, InfoBarSeverity severity = InfoBarSeverity.Success)
+    {
+        if (ViewModel.LastSaveSucceeded)
+            ShowMessage(title, message, severity);
+        else
+            ShowMessage($"{title}，但未保存", Services.RecorderSession.SaveError, InfoBarSeverity.Error);
     }
 
     private async void RefreshAllButton_Click(object sender, RoutedEventArgs e)

@@ -1,4 +1,5 @@
 using BililiveRecorder.Core.Config;
+using BililiveRecorder.WinUI.Controls;
 using BililiveRecorder.WinUI.Services;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -61,7 +62,15 @@ public sealed partial class AdvancedSettingsPage : Page
 
     private void SaveButton_Click(object sender, RoutedEventArgs e)
     {
+        foreach (var field in TimingGrid.Children.OfType<NumberBox>().Prepend(FlushIntervalBox))
+        {
+            if (!field.ValidatePositiveInteger())
+            {
+                SaveHintText.Text = $"未保存，请检查{field.Header}。";
+                return;
+            }
+        }
         Session.Save();
-        SaveHintText.Text = $"已保存 {DateTime.Now:HH:mm:ss}";
+        SaveHintText.Text = Session.StatusMessage;
     }
 }

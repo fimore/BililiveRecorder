@@ -1,4 +1,4 @@
-using System.Diagnostics;
+using BililiveRecorder.WinUI.Services;
 using BililiveRecorder.WinUI.ViewModels;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -9,17 +9,13 @@ namespace BililiveRecorder.WinUI.Pages;
 public sealed partial class ToolboxRemuxPage : Page
 {
     private readonly string ffmpegPath;
-    private readonly object processSync = new();
     private CancellationTokenSource? operationCancellation;
-    private Process? activeProcess;
-    private bool isUnloaded;
 
     public ToolboxRemuxPage()
     {
         InitializeComponent();
         ffmpegPath = FindFfmpeg();
-        Unloaded += ToolboxRemuxPage_Unloaded;
-        AppDomain.CurrentDomain.ProcessExit += CurrentDomain_ProcessExit;
+        Unloaded += (_, _) => this.operationCancellation?.Cancel();
         UpdateRuntimeStatus();
     }
 
@@ -66,162 +62,82 @@ public sealed partial class ToolboxRemuxPage : Page
             return;
         }
 
+        if (this.operationCancellation is not null)
+            return;
+        var input = ViewModel.InputPath;
+        var output = ViewModel.OutputPath;
+        using var cancellation = new CancellationTokenSource();
+        this.operationCancellation = cancellation;
+        void OnExit(object? sender, EventArgs args)
+        {
+            try { cancellation.Cancel(); }
+            catch (ObjectDisposedException) { } // The operation completed during shutdown.
+        }
+        AppDomain.CurrentDomain.ProcessExit += OnExit;
         RemuxButton.IsEnabled = false;
+        InputBox.IsReadOnly = OutputBox.IsReadOnly = true;
+        PickInputButton.IsEnabled = PickOutputButton.IsEnabled = false;
+        CancelButton.IsEnabled = true;
         RemuxProgress.IsActive = true;
         RuntimeInfoBar.Title = "正在转封装";
         RuntimeInfoBar.Message = "FFmpeg 正在复制音视频流；此操作可能需要数分钟。";
         RuntimeInfoBar.Severity = InfoBarSeverity.Informational;
-        using var cancellation = new CancellationTokenSource();
-        lock (this.processSync)
-        {
-            if (this.isUnloaded)
-                return;
-
-            this.operationCancellation = cancellation;
-        }
-
+        ResultText.Text = RuntimeInfoBar.Message;
         try
         {
-            var startInfo = new ProcessStartInfo(ffmpegPath)
-            {
-                WorkingDirectory = Path.GetDirectoryName(ffmpegPath) ?? AppContext.BaseDirectory,
-                UseShellExecute = false,
-                CreateNoWindow = true,
-                RedirectStandardError = true,
-                RedirectStandardOutput = true,
-            };
-            startInfo.ArgumentList.Add("-hide_banner");
-            startInfo.ArgumentList.Add("-loglevel");
-            startInfo.ArgumentList.Add("error");
-            startInfo.ArgumentList.Add("-y");
-            startInfo.ArgumentList.Add("-i");
-            startInfo.ArgumentList.Add(ViewModel.InputPath);
-            startInfo.ArgumentList.Add("-c");
-            startInfo.ArgumentList.Add("copy");
-            startInfo.ArgumentList.Add(ViewModel.OutputPath);
-
-            using var process = Process.Start(startInfo);
-            if (process is null)
-            {
-                SetRuntimeError("无法启动内置 FFmpeg。");
-                return;
-            }
-
-            var terminateImmediately = false;
-            lock (this.processSync)
-            {
-                terminateImmediately = this.isUnloaded || cancellation.IsCancellationRequested;
-                if (!terminateImmediately)
-                    this.activeProcess = process;
-            }
-
-            if (terminateImmediately)
-            {
-                TryTerminateProcessTree(process);
-                cancellation.Cancel();
-                cancellation.Token.ThrowIfCancellationRequested();
-            }
-
-            var stderrTask = process.StandardError.ReadToEndAsync();
-            await process.WaitForExitAsync(cancellation.Token);
-            var stderr = await stderrTask;
-            if (process.ExitCode == 0 && File.Exists(ViewModel.OutputPath))
+            if (await RemuxOperation.RunAsync(ffmpegPath, input, output, ConfirmReplaceAsync, cancellation.Token))
             {
                 RuntimeInfoBar.Title = "转封装完成";
                 RuntimeInfoBar.Message = "MP4 文件已保存到所选位置。";
                 RuntimeInfoBar.Severity = InfoBarSeverity.Success;
-                ResultText.Text = ViewModel.OutputPath;
+                ResultText.Text = output;
             }
             else
             {
-                SetRuntimeError(string.IsNullOrWhiteSpace(stderr) ? $"FFmpeg 退出代码：{process.ExitCode}" : stderr.Trim());
+                RuntimeInfoBar.Title = "已取消覆盖";
+                RuntimeInfoBar.Message = "已有文件未更改，可另选保存位置。";
+                ResultText.Text = RuntimeInfoBar.Message;
             }
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
         {
-            Process? process;
-            lock (this.processSync)
-                process = this.activeProcess;
-            TryTerminateProcessTree(process);
-
-            if (!this.isUnloaded)
-            {
-                RuntimeInfoBar.Title = "转封装已取消";
-                RuntimeInfoBar.Message = "FFmpeg 进程已终止。";
-                RuntimeInfoBar.Severity = InfoBarSeverity.Warning;
-            }
+            RuntimeInfoBar.Title = "转封装已取消";
+            RuntimeInfoBar.Message = "未替换目标文件。";
+            ResultText.Text = RuntimeInfoBar.Message;
+            RuntimeInfoBar.Severity = InfoBarSeverity.Warning;
         }
         catch (Exception ex)
         {
             App.Current.Services.Logger.Error(ex, "Remux failed");
-            if (!this.isUnloaded)
-                SetRuntimeError(ex.Message);
+            SetRuntimeError(ex.Message);
         }
         finally
         {
-            lock (this.processSync)
-            {
-                this.activeProcess = null;
-                if (ReferenceEquals(this.operationCancellation, cancellation))
-                    this.operationCancellation = null;
-            }
-
-            if (!this.isUnloaded)
-            {
-                RemuxButton.IsEnabled = true;
-                RemuxProgress.IsActive = false;
-            }
+            AppDomain.CurrentDomain.ProcessExit -= OnExit;
+            this.operationCancellation = null;
+            RemuxButton.IsEnabled = true;
+            InputBox.IsReadOnly = OutputBox.IsReadOnly = false;
+            PickInputButton.IsEnabled = PickOutputButton.IsEnabled = true;
+            CancelButton.IsEnabled = false;
+            RemuxProgress.IsActive = false;
         }
     }
 
-    private void ToolboxRemuxPage_Unloaded(object sender, RoutedEventArgs e)
+    private async Task<bool> ConfirmReplaceAsync(string path)
     {
-        this.isUnloaded = true;
-        Unloaded -= ToolboxRemuxPage_Unloaded;
-        AppDomain.CurrentDomain.ProcessExit -= CurrentDomain_ProcessExit;
-        CancelAndTerminateActiveProcess();
+        var dialog = new ContentDialog
+        {
+            XamlRoot = XamlRoot,
+            Title = "覆盖已有 MP4 文件？",
+            Content = new TextBlock { Text = $"转封装成功后将替换以下文件：{Environment.NewLine}{path}", TextWrapping = TextWrapping.Wrap },
+            PrimaryButtonText = "覆盖",
+            CloseButtonText = "取消",
+            DefaultButton = ContentDialogButton.Close
+        };
+        return await dialog.ShowAsync() == ContentDialogResult.Primary;
     }
 
-    private void CurrentDomain_ProcessExit(object? sender, EventArgs e) => CancelAndTerminateActiveProcess();
-
-    private void CancelAndTerminateActiveProcess()
-    {
-        CancellationTokenSource? cancellation;
-        Process? process;
-        lock (this.processSync)
-        {
-            cancellation = this.operationCancellation;
-            process = this.activeProcess;
-        }
-
-        try
-        {
-            cancellation?.Cancel();
-        }
-        catch (ObjectDisposedException)
-        {
-        }
-
-        TryTerminateProcessTree(process);
-    }
-
-    private static void TryTerminateProcessTree(Process? process)
-    {
-        if (process is null)
-            return;
-
-        try
-        {
-            if (!process.HasExited)
-                process.Kill(entireProcessTree: true);
-        }
-        catch (InvalidOperationException)
-        {
-        }
-        catch (System.ComponentModel.Win32Exception)
-        {
-        }
-    }
+    private void Cancel_Click(object sender, RoutedEventArgs e) => this.operationCancellation?.Cancel();
 
     private void UpdateRuntimeStatus()
     {
@@ -245,6 +161,7 @@ public sealed partial class ToolboxRemuxPage : Page
     {
         RuntimeInfoBar.Title = "转封装未执行";
         RuntimeInfoBar.Message = message;
+        ResultText.Text = message;
         RuntimeInfoBar.Severity = InfoBarSeverity.Error;
     }
 

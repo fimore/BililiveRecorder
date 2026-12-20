@@ -6,6 +6,7 @@ namespace BililiveRecorder.ToolBox.Tool.DanmakuStartTime
     public class DanmakuStartTimeResponse : IResponseData
     {
         public DanmakuStartTime[] StartTimes { get; set; } = Array.Empty<DanmakuStartTime>();
+        public string[] Failures { get; set; } = Array.Empty<string>();
 
         public void PrintToConsole()
         {
@@ -19,6 +20,8 @@ namespace BililiveRecorder.ToolBox.Tool.DanmakuStartTime
             }
 
             AnsiConsole.Write(t);
+            foreach (var failure in this.Failures)
+                AnsiConsole.WriteLine(failure);
         }
 
         public class DanmakuStartTime

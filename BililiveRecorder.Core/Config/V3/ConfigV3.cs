@@ -14,6 +14,19 @@ namespace BililiveRecorder.Core.Config.V3
         [JsonProperty("rooms")]
         public List<RoomConfig> Rooms { get; set; } = new List<RoomConfig>();
 
+        // Includes automatic writes after adding or removing a room. Never persist runtime state.
+        [JsonIgnore]
+        public bool LastSaveSucceeded { get; internal set; }
+
+        internal object SaveLock { get; } = new object();
+
+        internal ConfigV3 WithRoomDraft(int index, RoomConfig draft)
+        {
+            var snapshot = (ConfigV3)this.MemberwiseClone();
+            snapshot.Rooms = new List<RoomConfig>(this.Rooms) { [index] = draft };
+            return snapshot;
+        }
+
         // for CLI
         [JsonIgnore]
         public bool DisableConfigSave { get; set; } = false;

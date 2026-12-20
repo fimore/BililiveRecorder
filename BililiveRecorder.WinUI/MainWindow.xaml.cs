@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using BililiveRecorder.Core;
 using BililiveRecorder.WinUI.Pages;
 using BililiveRecorder.WinUI.Services;
 using Microsoft.UI.Windowing;
@@ -39,6 +40,13 @@ public sealed partial class MainWindow : Window
         AppWindow.Closing += AppWindow_Closing;
         AppWindow.Changed += AppWindow_Changed;
         App.Current.Services.Session.PropertyChanged += Session_PropertyChanged;
+        Session.StreamNotificationRequested += Session_StreamNotificationRequested;
+        Closed += (_, _) =>
+        {
+            Session.PropertyChanged -= Session_PropertyChanged;
+            Session.StreamNotificationRequested -= Session_StreamNotificationRequested;
+            App.Current.Services.SingleInstance.ActivationRequested -= SingleInstance_ActivationRequested;
+        };
         App.Current.Services.SingleInstance.ActivationRequested += SingleInstance_ActivationRequested;
     }
 
@@ -91,11 +99,13 @@ public sealed partial class MainWindow : Window
             return false;
         }
 
-        if (Session.IsReady
-            && !string.Equals(
-                Path.TrimEndingDirectorySeparator(Session.WorkDirectory),
-                Path.TrimEndingDirectorySeparator(fullPath),
-                StringComparison.OrdinalIgnoreCase))
+        if (Session.IsCurrentDirectory(fullPath))
+        {
+            Navigate("rooms");
+            SelectNavigationItem("rooms");
+            return true;
+        }
+        if (Session.IsReady)
         {
             ShowMessage("无法切换工作目录", "一个运行实例只能连接一个工作目录；请启动另一个实例。", InfoBarSeverity.Warning);
             return false;
@@ -118,7 +128,10 @@ public sealed partial class MainWindow : Window
         AdvancedItem.IsEnabled = true;
         Navigate("rooms");
         SelectNavigationItem("rooms");
-        ShowMessage("工作目录已连接", result.WorkDirectory ?? string.Empty, InfoBarSeverity.Success);
+        if (Session.Recorder?.Config.LastSaveSucceeded == true)
+            ShowMessage("工作目录已连接", result.WorkDirectory ?? string.Empty, InfoBarSeverity.Success);
+        else
+            ShowMessage("工作目录已连接，但配置未保存", RecorderSession.SaveError, InfoBarSeverity.Warning);
         return true;
     }
 
@@ -190,6 +203,21 @@ public sealed partial class MainWindow : Window
         AppTitleBarSubtitleText.Visibility = string.IsNullOrEmpty(subtitle)
             ? Visibility.Collapsed
             : Visibility.Visible;
+    }
+
+    private void Session_StreamNotificationRequested(object? sender, IRoom room)
+    {
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            if (this.allowClose || Session.GlobalConfig?.WpfNotifyStreamStart != true ||
+                !room.Streaming || Session.Recorder?.Rooms.Contains(room) != true)
+                return;
+
+            var name = string.IsNullOrWhiteSpace(room.Name) ? $"直播间 {room.RoomConfig.RoomId}" : room.Name;
+            var title = string.IsNullOrWhiteSpace(room.Title) ? $"房间号：{room.RoomConfig.RoomId}" : room.Title;
+            if (!this.trayIcon.ShowNotification($"{name} 开播了", title))
+                App.Current.Services.Logger.Warning("无法发送开播通知，房间号 {RoomId}", room.RoomConfig.RoomId);
+        });
     }
 
     private void Session_PropertyChanged(object? sender, PropertyChangedEventArgs e)

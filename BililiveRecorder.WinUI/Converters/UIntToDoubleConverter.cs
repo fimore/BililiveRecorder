@@ -1,3 +1,5 @@
+using BililiveRecorder.Core.Config;
+using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Data;
 
 namespace BililiveRecorder.WinUI.Converters;
@@ -10,7 +12,15 @@ public sealed class UIntToDoubleConverter : IValueConverter
 
     public object ConvertBack(object value, Type targetType, object parameter, string language)
     {
-        var number = value is double doubleValue ? doubleValue : 0d;
-        return (uint)Math.Clamp(Math.Round(number), 0d, uint.MaxValue);
+        var maximum = (parameter as string) switch
+        {
+            "Seconds" => RecordingLimits.MaxSeconds,
+            "Count" => uint.MaxValue,
+            _ => RecordingLimits.MaxMilliseconds,
+        };
+        if (value is not double number || !RecordingLimits.IsPositiveInteger(number, maximum))
+            return DependencyProperty.UnsetValue;
+
+        return (uint)number;
     }
 }

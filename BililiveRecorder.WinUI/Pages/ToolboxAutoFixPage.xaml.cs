@@ -82,13 +82,9 @@ public sealed partial class ToolboxAutoFixPage : Page
 
         await ExecuteAsync("正在修复文件…", async token =>
         {
-            var outputBase = Path.Combine(ViewModel.OutputFolder, Path.GetFileNameWithoutExtension(ViewModel.InputPath));
-            var response = await new FixHandler().Handle(new FixRequest
-            {
-                Input = ViewModel.InputPath,
-                OutputBase = outputBase,
-                PipelineSettings = CreatePipelineSettings(),
-            }, token, UpdateProgressAsync);
+            var request = FixRequest.ForOutputDirectory(ViewModel.InputPath, ViewModel.OutputFolder);
+            request.PipelineSettings = CreatePipelineSettings();
+            var response = await new FixHandler().Handle(request, token, UpdateProgressAsync);
 
             if (response.Status == ResponseStatus.OK && response.Data is not null)
             {

@@ -30,6 +30,8 @@ public sealed class RoomsViewModel : INotifyPropertyChanged, IDisposable
 
     public bool HasRooms => Rooms.Count > 0;
 
+    public bool LastSaveSucceeded => this.recorder?.Config.LastSaveSucceeded == true;
+
     public bool TryAddRoom(string input, out string error)
     {
         error = string.Empty;
@@ -91,7 +93,7 @@ public sealed class RoomsViewModel : INotifyPropertyChanged, IDisposable
         }
     }
 
-    public void Save() => this.recorder?.SaveConfig();
+    public bool Save() => this.session.Save();
 
     private static bool TryParseRoomId(string input, out int roomId)
     {

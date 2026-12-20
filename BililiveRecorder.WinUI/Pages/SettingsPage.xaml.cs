@@ -1,6 +1,7 @@
 using BililiveRecorder.Core.Config;
 using BililiveRecorder.Core.Config.V3;
 using BililiveRecorder.Core.Templating;
+using BililiveRecorder.WinUI.Controls;
 using BililiveRecorder.WinUI.Services;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -191,7 +192,12 @@ public sealed partial class SettingsPage : Page
 
     private void SaveButton_Click(object sender, RoutedEventArgs e)
     {
+        if (!CuttingNumberBox.ValidatePositiveInteger())
+        {
+            SaveHintText.Text = "未保存，请检查分段数值。";
+            return;
+        }
         Session.Save();
-        SaveHintText.Text = $"已保存 {DateTime.Now:HH:mm:ss}";
+        SaveHintText.Text = Session.StatusMessage;
     }
 }

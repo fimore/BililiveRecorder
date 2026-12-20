@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>12.0</LangVersion>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.3.0" />
+    <PackageReference Include="xunit" Version="2.4.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.4.5" PrivateAssets="all" />
+    <ProjectReference Include="../../BililiveRecorder.Core/BililiveRecorder.Core.csproj" />
+    <ProjectReference Include="../../BililiveRecorder.ToolBox/BililiveRecorder.ToolBox.csproj" />
+  </ItemGroup>
+
+  <!-- Exercise the desktop logic without constructing XAML controls or installing Windows App SDK. -->
+  <ItemGroup>
+    <Compile Include="../../BililiveRecorder.WinUI/Services/RecorderSession.cs" Link="Services/RecorderSession.cs" />
+    <Compile Include="../../BililiveRecorder.WinUI/Services/WorkDirectoryStore.cs" Link="Services/WorkDirectoryStore.cs" />
+    <Compile Include="../../BililiveRecorder.WinUI/Services/TrayIconService.cs" Link="Services/TrayIconService.cs" />
+    <Compile Include="../../BililiveRecorder.WinUI/Services/RemuxOperation.cs" Link="Services/RemuxOperation.cs" />
+    <Compile Include="../../BililiveRecorder.WinUI/ViewModels/RoomSettingsEdit.cs" Link="ViewModels/RoomSettingsEdit.cs" />
+    <Content Include="../data/flv/TestData/Flv/sample.flv;../data/flv/TestData/Good/obs-fps60.xml;../data/flv/TestData/Good/obs-fps30.xml"
+             Link="samples/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../../BililiveRecorder.WPF/lib/miniffmpeg" Link="miniffmpeg.exe"
+             CopyToOutputDirectory="PreserveNewest" Condition="$([MSBuild]::IsOSPlatform('Windows'))" />
+  </ItemGroup>
+</Project>

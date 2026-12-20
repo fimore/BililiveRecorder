@@ -8,10 +8,11 @@ public sealed class WorkDirectoryStore
     private readonly ILogger logger;
     private readonly string filePath;
 
-    public WorkDirectoryStore(ILogger logger)
+    public WorkDirectoryStore(ILogger logger) : this(logger, GetStateDirectory()) { }
+
+    internal WorkDirectoryStore(ILogger logger, string stateDirectory)
     {
         this.logger = logger;
-        var stateDirectory = GetStateDirectory();
         Directory.CreateDirectory(stateDirectory);
         this.filePath = Path.Combine(stateDirectory, "path.json");
     }

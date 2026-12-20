@@ -34,7 +34,7 @@ public sealed partial class ToolboxDanmakuMergerPage : Page
             }
 
             var request = new DanmakuStartTimeRequest { Inputs = unknownPaths };
-            var response = await Task.Run(() => new DanmakuStartTimeHandler().Handle(request, default, null));
+            var response = await new DanmakuStartTimeHandler().Handle(request, default, null);
             if (response.Status != ResponseStatus.OK || response.Data is null)
             {
                 SetStatus("读取失败", response.ErrorMessage ?? response.Status.ToString(), InfoBarSeverity.Error);
@@ -44,7 +44,11 @@ public sealed partial class ToolboxDanmakuMergerPage : Page
             foreach (var item in response.Data.StartTimes.OrderBy(item => item.StartTime))
                 ViewModel.Files.Add(new DanmakuFileItemViewModel(item.Path, item.StartTime));
             CalculateOffsets();
-            SetStatus("文件已添加", $"当前已添加 {ViewModel.Files.Count} 个有效弹幕 XML 文件。", InfoBarSeverity.Success);
+            if (response.Data.Failures.Length > 0)
+                SetStatus($"已添加 {response.Data.StartTimes.Length} 个文件，跳过 {response.Data.Failures.Length} 个",
+                    string.Join(Environment.NewLine, response.Data.Failures), InfoBarSeverity.Warning);
+            else
+                SetStatus("文件已添加", $"当前已添加 {ViewModel.Files.Count} 个有效弹幕 XML 文件。", InfoBarSeverity.Success);
         }
         catch (Exception ex)
         {

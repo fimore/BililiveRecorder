@@ -11,7 +11,7 @@ namespace BililiveRecorder.Core.SimpleWebhook
 {
     internal class BasicWebhookV1
     {
-        private static readonly ILogger logger = Log.ForContext<BasicWebhookV1>();
+        private readonly ILogger logger = Log.ForContext<BasicWebhookV1>();
 
         private readonly HttpClient client;
         private readonly ConfigV3 config;
@@ -32,8 +32,6 @@ namespace BililiveRecorder.Core.SimpleWebhook
 
             var dataStr = JsonConvert.SerializeObject(data, Formatting.None);
 
-            logger.Debug("尝试发送 WebhookV1 数据 {WebhookData}, 地址 {Urls}", dataStr, urls);
-
             var bytes = Encoding.UTF8.GetBytes(dataStr);
 
             var tasks = urls!
@@ -49,7 +47,7 @@ namespace BililiveRecorder.Core.SimpleWebhook
         {
             if (!BasicWebhookV2.IsUrlAllowed(url))
             {
-                logger.Warning("不支持向 {Url} 发送 Webhook，已跳过", url);
+                this.logger.Warning("Webhook v1 地址不受支持，已跳过");
                 return;
             }
 
@@ -61,14 +59,14 @@ namespace BililiveRecorder.Core.SimpleWebhook
 
                     using var body = new ByteArrayContent(data);
                     body.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/json");
-                    var result = await this.client.PostAsync(url, body).ConfigureAwait(false);
+                    using var result = await this.client.PostAsync(url, body).ConfigureAwait(false);
                     result.EnsureSuccessStatusCode();
-                    logger.Debug("发送 WebhookV1 到 {Url} 成功", url);
+                    this.logger.Debug("发送 Webhook v1 成功");
                     return;
                 }
                 catch (Exception ex)
                 {
-                    logger.Warning(ex, "发送 WebhookV1 到 {Url} 失败", url);
+                    this.logger.Warning("发送 Webhook v1 失败（第 {Attempt} 次，{ErrorType}）", i + 1, ex.GetType().Name);
                 }
         }
     }

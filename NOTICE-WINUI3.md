@@ -6,7 +6,8 @@ known as mikufans 录播姬.
 
 - Upstream baseline: `dev@3e388e628f870b2105ef898f7fa1740983fa7e00`
 - Original project copyright: Copyright © 2018–2025 Genteure and contributors
-- WinUI 3 interface modification date: 2026-07-18
+- Initial WinUI 3 refactor: 2026-07-18
+- WinUI 3, recording configuration, logging and media tool fixes: 2026-12-21
 - WinUI 3 fork: <https://github.com/fimore/BililiveRecorder>
 - License: GNU General Public License v3.0
 

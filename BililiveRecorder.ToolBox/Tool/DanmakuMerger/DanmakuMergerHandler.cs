@@ -7,6 +7,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Xml;
 using System.Xml.Linq;
+using BililiveRecorder.ToolBox.Tool.DanmakuStartTime;
 
 namespace BililiveRecorder.ToolBox.Tool.DanmakuMerger
 {
@@ -54,39 +55,20 @@ namespace BililiveRecorder.ToolBox.Tool.DanmakuMerger
 
             {
                 // 读取文件开头并计算时间差
+                string? currentInput = null;
                 try
                 {
                     DateTimeOffset baseTime;
 
-                    // 打开输入文件
-                    for (var i = 0; i < inputLength; i++)
-                    {
-                        var file = File.Open(request.Inputs[i], FileMode.Open, FileAccess.Read, FileShare.Read);
-                        files[i] = file;
-                        readers[i] = XmlReader.Create(file, null);
-                    }
-
-                    // 读取XML文件开头
                     var startTimes = new (DateTimeOffset time, XElement element)[inputLength];
                     for (var i = 0; i < inputLength; i++)
                     {
-                        var r = readers[i]!;
-                        r.ReadStartElement("i");
-                        while (r.Name != "i")
-                        {
-                            if (r.Name == "BililiveRecorderRecordInfo")
-                            {
-                                var el = (XNode.ReadFrom(r) as XElement)!;
-                                var time = (DateTimeOffset)el.Attribute("start_time");
-                                startTimes[i] = (time, el);
-                                break;
-                            }
-                            else
-                            {
-                                r.Skip();
-                            }
-                        }
+                        currentInput = request.Inputs[i];
+                        files[i] = File.Open(currentInput, FileMode.Open, FileAccess.Read, FileShare.Read);
+                        readers[i] = XmlReader.Create(files[i]);
+                        startTimes[i] = DanmakuStartTimeHandler.ReadRecordInfo(readers[i]!, cancellationToken);
                     }
+                    currentInput = null;
 
                     if (request.Offsets is not null)
                     {
@@ -105,13 +87,17 @@ namespace BililiveRecorder.ToolBox.Tool.DanmakuMerger
                         timeDiff = startTimes.Select(x => x.time - baseTime).ToArray();
                     }
                 }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                {
+                    return new CommandResponse<DanmakuMergerResponse> { Status = ResponseStatus.Cancelled };
+                }
                 catch (Exception ex)
                 {
                     return new CommandResponse<DanmakuMergerResponse>
                     {
                         Status = ResponseStatus.InputIOError,
                         Exception = ex,
-                        ErrorMessage = ex.Message
+                        ErrorMessage = currentInput is null ? ex.Message : $"{currentInput}: {ex.Message}"
                     };
                 }
 
@@ -192,6 +178,7 @@ namespace BililiveRecorder.ToolBox.Tool.DanmakuMerger
 
                         if (el is null)
                         {
+                            r.Dispose();
                             readers[i] = null;
                             continue;
                         }
@@ -302,7 +289,7 @@ namespace BililiveRecorder.ToolBox.Tool.DanmakuMerger
 
         private static XElement? ReadDanmakuElement(XmlReader r)
         {
-            while (r.Name != "i")
+            while (r.MoveToContent() == XmlNodeType.Element)
             {
                 if (DanmakuElementNames.Contains(r.Name))
                 {

@@ -8,6 +8,8 @@ namespace BililiveRecorder.WinUI.Controls;
 public sealed partial class RoomSettingsDialog : ContentDialog
 {
     private readonly RoomItemViewModel room;
+    private RoomSettingsEdit baseline;
+    private bool reset;
 
     public RoomSettingsDialog(RoomItemViewModel room)
     {
@@ -15,16 +17,29 @@ public sealed partial class RoomSettingsDialog : ContentDialog
         InitializeComponent();
         Title = $"{room.Name} · 单房设置";
 
-        var config = room.Room.RoomConfig;
-        AutoRecordToggle.IsOn = config.AutoRecord;
-        RecordModeComboBox.SelectedIndex = (int)config.RecordMode;
-        RecordingQualityTextBox.Text = config.HasRecordingQuality ? config.RecordingQuality ?? string.Empty : string.Empty;
-        CuttingModeComboBox.SelectedIndex = (int)config.CuttingMode;
-        CuttingNumberBox.Value = config.CuttingNumber;
-        CuttingByTitleToggle.IsOn = config.CuttingByTitle;
-        RecordDanmakuToggle.IsOn = config.RecordDanmaku;
-        RecordDanmakuRawToggle.IsOn = config.RecordDanmakuRaw;
-        SaveStreamCoverToggle.IsOn = config.SaveStreamCover;
+        this.baseline = RoomSettingsEdit.FromRoom(room.Room.RoomConfig);
+        ShowValues();
+    }
+
+    private void RestoreDefaults_Click(object sender, RoutedEventArgs e)
+    {
+        this.reset = true;
+        this.baseline = RoomSettingsEdit.FromGlobal(this.room.Config.Global, AutoRecordToggle.IsOn);
+        ShowValues();
+    }
+
+    private void ShowValues()
+    {
+        SaveErrorBar.IsOpen = false;
+        AutoRecordToggle.IsOn = this.baseline.AutoRecord;
+        RecordModeComboBox.SelectedIndex = (int)this.baseline.RecordMode;
+        RecordingQualityTextBox.Text = this.baseline.Quality;
+        CuttingModeComboBox.SelectedIndex = (int)this.baseline.CuttingMode;
+        CuttingNumberBox.Value = this.baseline.CuttingNumber;
+        CuttingByTitleToggle.IsOn = this.baseline.CuttingByTitle;
+        RecordDanmakuToggle.IsOn = this.baseline.RecordDanmaku;
+        RecordDanmakuRawToggle.IsOn = this.baseline.RecordDanmakuRaw;
+        SaveStreamCoverToggle.IsOn = this.baseline.SaveStreamCover;
     }
 
     private void ContentDialog_Opened(ContentDialog sender, ContentDialogOpenedEventArgs args)
@@ -55,23 +70,15 @@ public sealed partial class RoomSettingsDialog : ContentDialog
 
     private void ContentDialog_PrimaryButtonClick(ContentDialog sender, ContentDialogButtonClickEventArgs args)
     {
-        var config = this.room.Room.RoomConfig;
-        config.AutoRecord = AutoRecordToggle.IsOn;
-        config.RecordMode = (RecordMode)Math.Clamp(RecordModeComboBox.SelectedIndex, 0, 1);
+        var edit = new RoomSettingsEdit(AutoRecordToggle.IsOn, (RecordMode)RecordModeComboBox.SelectedIndex,
+            RecordingQualityTextBox.Text, (CuttingMode)CuttingModeComboBox.SelectedIndex, CuttingNumberBox.Value,
+            CuttingByTitleToggle.IsOn, RecordDanmakuToggle.IsOn, RecordDanmakuRawToggle.IsOn, SaveStreamCoverToggle.IsOn);
+        if (edit.TrySave(this.room.Config, this.room.Room.RoomConfig, this.baseline, this.reset))
+            return;
 
-        var quality = RecordingQualityTextBox.Text.Trim();
-        config.HasRecordingQuality = quality.Length > 0;
-        if (quality.Length > 0)
-            config.RecordingQuality = quality;
-
-        config.CuttingMode = (CuttingMode)Math.Clamp(CuttingModeComboBox.SelectedIndex, 0, 2);
-        config.CuttingNumber = double.IsNaN(CuttingNumberBox.Value)
-            ? 0u
-            : (uint)Math.Clamp(CuttingNumberBox.Value, 0d, uint.MaxValue);
-        config.CuttingByTitle = CuttingByTitleToggle.IsOn;
-        config.RecordDanmaku = RecordDanmakuToggle.IsOn;
-        config.RecordDanmakuRaw = RecordDanmakuRawToggle.IsOn;
-        config.SaveStreamCover = SaveStreamCoverToggle.IsOn;
-        this.room.SaveConfig();
+        args.Cancel = true;
+        SaveErrorBar.Message = edit.HasValidCuttingNumber ? Services.RecorderSession.SaveError : "分段数值必须是正整数。";
+        SaveErrorBar.IsOpen = true;
+        SettingsScrollViewer.ChangeView(null, 0, null);
     }
 }

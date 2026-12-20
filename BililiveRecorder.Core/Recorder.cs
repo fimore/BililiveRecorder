@@ -13,7 +13,7 @@ namespace BililiveRecorder.Core
 {
     internal class Recorder : IRecorder
     {
-        private readonly object lockObject = new object();
+        private object SaveLock => this.Config.SaveLock;
         private readonly ObservableCollection<IRoom> roomCollection;
         private readonly IRoomFactory roomFactory;
         private readonly ILogger logger;
@@ -65,7 +65,7 @@ namespace BililiveRecorder.Core
 
         public IRoom AddRoom(int roomid, bool enabled)
         {
-            lock (this.lockObject)
+            lock (this.SaveLock)
             {
                 this.logger.Debug("AddRoom {RoomId}, AutoRecord: {AutoRecord}", roomid, enabled);
                 var roomConfig = new RoomConfig { RoomId = roomid, AutoRecord = enabled };
@@ -94,7 +94,7 @@ namespace BililiveRecorder.Core
 
         public void RemoveRoom(IRoom room)
         {
-            lock (this.lockObject)
+            lock (this.SaveLock)
             {
                 if (this.roomCollection.Remove(room))
                 {
@@ -119,8 +119,11 @@ namespace BililiveRecorder.Core
 
         public void SaveConfig()
         {
-            this.Config.Rooms = this.Rooms.Select(x => x.RoomConfig).ToList();
-            ConfigParser.Save(this.Config);
+            lock (this.SaveLock)
+            {
+                this.Config.Rooms = this.Rooms.Select(x => x.RoomConfig).ToList();
+                this.Config.LastSaveSucceeded = ConfigParser.Save(this.Config);
+            }
         }
 
         #region Events

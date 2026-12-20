@@ -46,7 +46,11 @@ public sealed partial class RoomCard : UserControl
             await ViewModel.RefreshAsync();
     }
 
-    private void MonitoringMenuItem_Click(object sender, RoutedEventArgs e) => ViewModel?.ToggleMonitoring();
+    private void MonitoringMenuItem_Click(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel?.ToggleMonitoring() == false)
+            App.Current.MainWindow.ShowMessage("监控状态已更改，但未保存", Services.RecorderSession.SaveError, InfoBarSeverity.Error);
+    }
 
     private async void OpenBrowserMenuItem_Click(object sender, RoutedEventArgs e)
     {

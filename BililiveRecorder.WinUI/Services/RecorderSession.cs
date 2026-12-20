@@ -11,6 +11,7 @@ namespace BililiveRecorder.WinUI.Services;
 
 public sealed class RecorderSession : INotifyPropertyChanged, IDisposable
 {
+    public const string SaveError = "未能写入 config.json。请检查目录权限、文件占用和磁盘空间后重试。";
     private readonly ILogger logger;
     private readonly WorkDirectoryStore workDirectoryStore;
     private ServiceProvider? serviceProvider;
@@ -27,6 +28,7 @@ public sealed class RecorderSession : INotifyPropertyChanged, IDisposable
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
+    public event EventHandler<IRoom>? StreamNotificationRequested;
 
     public IRecorder? Recorder
     {
@@ -58,17 +60,27 @@ public sealed class RecorderSession : INotifyPropertyChanged, IDisposable
 
     public bool IsReady => Recorder is not null;
 
+    public bool IsCurrentDirectory(string fullPath) => IsReady && string.Equals(
+        Path.TrimEndingDirectorySeparator(WorkDirectory),
+        Path.TrimEndingDirectorySeparator(fullPath),
+        StringComparison.OrdinalIgnoreCase);
+
     public SessionLoadResult Load(string directory, bool remember)
     {
+        ObjectDisposedException.ThrowIf(this.disposed, this);
         if (IsBusy)
             return SessionLoadResult.Failed("正在加载另一个工作目录");
 
         IsBusy = true;
-        StatusMessage = "正在加载工作目录…";
-
         try
         {
             var fullPath = Path.GetFullPath(directory);
+            if (IsCurrentDirectory(fullPath))
+                return SessionLoadResult.Succeeded(WorkDirectory);
+            if (IsReady)
+                return SessionLoadResult.Failed("请启动另一个实例以连接不同的工作目录。");
+
+            StatusMessage = "正在加载工作目录…";
             if (!Directory.Exists(fullPath))
                 return Fail("工作目录不存在");
 
@@ -101,10 +113,8 @@ public sealed class RecorderSession : INotifyPropertyChanged, IDisposable
                 throw;
             }
 
-            var previousRecorder = Recorder;
-            var previousProvider = this.serviceProvider;
-
             this.serviceProvider = nextProvider;
+            nextRecorder.StreamStarted += Recorder_StreamStarted;
             Recorder = nextRecorder;
             WorkDirectory = fullPath;
             StatusMessage = $"已连接 · {nextRecorder.Rooms.Count} 个房间";
@@ -114,9 +124,6 @@ public sealed class RecorderSession : INotifyPropertyChanged, IDisposable
 
             if (remember)
                 this.workDirectoryStore.Write(new WorkDirectoryState { Path = fullPath, SkipAsking = true });
-
-            previousRecorder?.Dispose();
-            previousProvider?.Dispose();
 
             this.logger.Information("Loaded recorder work directory {WorkDirectory}", fullPath);
             return SessionLoadResult.Succeeded(fullPath);
@@ -132,11 +139,18 @@ public sealed class RecorderSession : INotifyPropertyChanged, IDisposable
         }
     }
 
-    public void Save()
+    private void Recorder_StreamStarted(object? sender, IRoom room)
+    {
+        if (!this.disposed && ReferenceEquals(sender, Recorder) && GlobalConfig?.WpfNotifyStreamStart == true)
+            StreamNotificationRequested?.Invoke(this, room);
+    }
+
+    public bool Save()
     {
         Recorder?.SaveConfig();
-        if (Recorder is not null)
-            StatusMessage = $"配置已保存 · {DateTime.Now:HH:mm:ss}";
+        var saved = Recorder?.Config.LastSaveSucceeded == true;
+        StatusMessage = saved ? $"配置已保存 · {DateTime.Now:HH:mm:ss}" : SaveError;
+        return saved;
     }
 
     private SessionLoadResult Fail(string message)
@@ -161,7 +175,11 @@ public sealed class RecorderSession : INotifyPropertyChanged, IDisposable
         if (this.disposed)
             return;
         this.disposed = true;
-        Recorder?.Dispose();
+        if (Recorder is { } active)
+        {
+            active.StreamStarted -= Recorder_StreamStarted;
+            active.Dispose();
+        }
         this.serviceProvider?.Dispose();
     }
 }

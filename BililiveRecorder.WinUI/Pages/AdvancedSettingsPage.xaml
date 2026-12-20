@@ -28,7 +28,7 @@
             <Border Style="{StaticResource CardStyle}">
                 <StackPanel Spacing="14">
                     <TextBlock Style="{StaticResource SectionTitleStyle}" Text="弹幕与网络" />
-                    <NumberBox Header="弹幕写入缓冲条数" Minimum="1" SpinButtonPlacementMode="Compact" Value="{Binding GlobalConfig.RecordDanmakuFlushInterval, Converter={StaticResource UIntToDoubleConverter}, Mode=TwoWay}" />
+                    <NumberBox x:Name="FlushIntervalBox" Header="弹幕写入缓冲条数" Minimum="1" Maximum="2147483647" SpinButtonPlacementMode="Compact" Value="{Binding GlobalConfig.RecordDanmakuFlushInterval, Converter={StaticResource UIntToDoubleConverter}, Mode=TwoWay}" />
                     <ComboBox x:Name="DanmakuTransportBox" Header="弹幕传输协议" HorizontalAlignment="Left" MinWidth="260" SelectionChanged="DanmakuTransportBox_SelectionChanged">
                         <ComboBoxItem Tag="Random" Content="自动选择" />
                         <ComboBoxItem Tag="Tcp" Content="TCP" />
@@ -59,7 +59,7 @@
             <Border Style="{StaticResource CardStyle}">
                 <StackPanel Spacing="14">
                     <TextBlock Style="{StaticResource SectionTitleStyle}" Text="连接与超时（秒或毫秒，请按标签说明）" />
-                    <Grid ColumnSpacing="16" RowSpacing="12">
+                    <Grid x:Name="TimingGrid" ColumnSpacing="16" RowSpacing="12">
                         <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
@@ -67,13 +67,13 @@
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
-                        <NumberBox Header="主动检查间隔（秒）" Minimum="1" Value="{Binding GlobalConfig.TimingCheckInterval, Converter={StaticResource UIntToDoubleConverter}, Mode=TwoWay}" />
-                        <NumberBox Grid.Column="1" Header="API 超时（毫秒）" Minimum="1" Value="{Binding GlobalConfig.TimingApiTimeout, Converter={StaticResource UIntToDoubleConverter}, Mode=TwoWay}" />
-                        <NumberBox Grid.Row="1" Header="流重连间隔（毫秒）" Minimum="1" Value="{Binding GlobalConfig.TimingStreamRetry, Converter={StaticResource UIntToDoubleConverter}, Mode=TwoWay}" />
-                        <NumberBox Grid.Row="1" Grid.Column="1" Header="无匹配画质重连（秒）" Minimum="1" Value="{Binding GlobalConfig.TimingStreamRetryNoQn, Converter={StaticResource UIntToDoubleConverter}, Mode=TwoWay}" />
-                        <NumberBox Grid.Row="2" Header="流连接超时（毫秒）" Minimum="1" Value="{Binding GlobalConfig.TimingStreamConnect, Converter={StaticResource UIntToDoubleConverter}, Mode=TwoWay}" />
-                        <NumberBox Grid.Row="2" Grid.Column="1" Header="弹幕重连间隔（毫秒）" Minimum="1" Value="{Binding GlobalConfig.TimingDanmakuRetry, Converter={StaticResource UIntToDoubleConverter}, Mode=TwoWay}" />
-                        <NumberBox Grid.Row="3" Header="无数据看门狗（毫秒）" Minimum="1" Value="{Binding GlobalConfig.TimingWatchdogTimeout, Converter={StaticResource UIntToDoubleConverter}, Mode=TwoWay}" />
+                        <NumberBox VerticalAlignment="Top" Header="主动检查间隔（秒）" Minimum="1" Maximum="2147483" Value="{Binding GlobalConfig.TimingCheckInterval, Converter={StaticResource UIntToDoubleConverter}, ConverterParameter=Seconds, Mode=TwoWay}" />
+                        <NumberBox VerticalAlignment="Top" Grid.Column="1" Header="API 超时（毫秒）" Minimum="1" Maximum="2147483647" Value="{Binding GlobalConfig.TimingApiTimeout, Converter={StaticResource UIntToDoubleConverter}, Mode=TwoWay}" />
+                        <NumberBox VerticalAlignment="Top" Grid.Row="1" Header="流重连间隔（毫秒）" Minimum="1" Maximum="2147483647" Value="{Binding GlobalConfig.TimingStreamRetry, Converter={StaticResource UIntToDoubleConverter}, Mode=TwoWay}" />
+                        <NumberBox VerticalAlignment="Top" Grid.Row="1" Grid.Column="1" Header="无匹配画质重连（秒）" Minimum="1" Maximum="2147483" Value="{Binding GlobalConfig.TimingStreamRetryNoQn, Converter={StaticResource UIntToDoubleConverter}, ConverterParameter=Seconds, Mode=TwoWay}" />
+                        <NumberBox VerticalAlignment="Top" Grid.Row="2" Header="流连接超时（毫秒）" Minimum="1" Maximum="2147483647" Value="{Binding GlobalConfig.TimingStreamConnect, Converter={StaticResource UIntToDoubleConverter}, Mode=TwoWay}" />
+                        <NumberBox VerticalAlignment="Top" Grid.Row="2" Grid.Column="1" Header="弹幕重连间隔（毫秒）" Minimum="1" Maximum="2147483647" Value="{Binding GlobalConfig.TimingDanmakuRetry, Converter={StaticResource UIntToDoubleConverter}, Mode=TwoWay}" />
+                        <NumberBox VerticalAlignment="Top" Grid.Row="3" Header="无数据看门狗（毫秒）" Minimum="1" Maximum="2147483647" Value="{Binding GlobalConfig.TimingWatchdogTimeout, Converter={StaticResource UIntToDoubleConverter}, Mode=TwoWay}" />
                     </Grid>
                 </StackPanel>
             </Border>
@@ -87,12 +87,16 @@
                 </StackPanel>
             </Border>
 
-            <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" Spacing="12">
-                <TextBlock x:Name="SaveHintText" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                <Button Click="SaveButton_Click" Style="{StaticResource AccentButtonStyle}">
+            <Grid ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="SaveHintText" VerticalAlignment="Center" HorizontalAlignment="Right" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                <Button Grid.Column="1" Click="SaveButton_Click" Style="{StaticResource AccentButtonStyle}">
                     <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE74E;" /><TextBlock Text="保存高级设置" /></StackPanel>
                 </Button>
-            </StackPanel>
+            </Grid>
             </StackPanel>
         </Grid>
     </ScrollViewer>
