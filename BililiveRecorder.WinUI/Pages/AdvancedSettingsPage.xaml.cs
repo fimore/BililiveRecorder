@@ -51,8 +51,10 @@ public sealed partial class AdvancedSettingsPage : Page
 
     private void BindingInput_Changed(object sender, RoutedEventArgs e)
     {
-        if (!isSynchronizing && BindingErrorText is not null)
-            BindingErrorText.Visibility = Visibility.Collapsed;
+        if (isSynchronizing || !IsLoaded)
+            return;
+        BindingErrorText.Visibility = Visibility.Collapsed;
+        SaveHintText.Text = string.Empty;
     }
 
     private void AdapterMenu_Opening(object sender, object e)
@@ -100,7 +102,13 @@ public sealed partial class AdvancedSettingsPage : Page
         if (error is not null)
         {
             BindAddressBox.Focus(FocusState.Programmatic);
-            BindingErrorText.StartBringIntoView();
+            // The error label has no layout bounds until it is measured. Scroll the
+            // already visible group after focus so both the edit and error stay in view.
+            DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+            {
+                if (BindingPanel.IsLoaded && BindingErrorText.Visibility == Visibility.Visible)
+                    BindingPanel.StartBringIntoView(new BringIntoViewOptions { VerticalAlignmentRatio = 0.5 });
+            });
         }
         SaveHintText.Text = Session.StatusMessage;
     }

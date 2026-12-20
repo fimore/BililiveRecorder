@@ -43,7 +43,7 @@
                         <ComboBoxItem Tag="Ipv4" Content="仅 IPv4" />
                         <ComboBoxItem Tag="Ipv6" Content="仅 IPv6" />
                     </ComboBox>
-                    <StackPanel Spacing="6">
+                    <StackPanel x:Name="BindingPanel" Spacing="6">
                         <Grid ColumnSpacing="8">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
