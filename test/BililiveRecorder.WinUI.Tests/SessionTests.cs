@@ -4,7 +4,9 @@ using BililiveRecorder.Core.Config;
 using BililiveRecorder.Core.Config.V3;
 using BililiveRecorder.Core.Event;
 using BililiveRecorder.Core.SimpleWebhook;
+using BililiveRecorder.Core.Templating;
 using BililiveRecorder.WinUI.Services;
+using Newtonsoft.Json.Linq;
 using Serilog;
 using Serilog.Core;
 using Serilog.Events;
@@ -103,6 +105,27 @@ public class SessionTests : TestDirectory
         Assert.True(room.CuttingNumber > 0);
         using var timer = new System.Timers.Timer(room.TimingCheckInterval * 1000d);
         timer.Start();
+    }
+
+    [Fact]
+    public void WebhookV2IncludesQualityWithoutExposingFullFilePath()
+    {
+        var room = DispatchProxy.Create<IRoom, StubRoom>();
+        var quality = StreamQualityNumber.MapToString(10000);
+        var started = new RecordSessionStartedEventArgs(room) { Qn = 10000, QnDescription = quality };
+        var opening = new RecordFileOpeningEventArgs(room)
+        {
+            Qn = 10000, QnDescription = quality, RelativePath = "test.flv", FullPath = "private/test.flv"
+        };
+        var session = JObject.FromObject(new EventWrapper<RecordSessionStartedEventArgs>(started) { EventType = EventType.SessionStarted });
+        var file = JObject.FromObject(new EventWrapper<RecordFileOpeningEventArgs>(opening) { EventType = EventType.FileOpening });
+        foreach (var payload in new[] { session, file })
+        {
+            Assert.Equal(10000, (int)payload["EventData"]!["Qn"]!);
+            Assert.Equal("原画", (string?)payload["EventData"]!["QnDescription"]);
+        }
+        Assert.Equal("test.flv", (string?)file["EventData"]!["RelativePath"]);
+        Assert.Null(file["EventData"]!["FullPath"]);
     }
 
     [Fact]

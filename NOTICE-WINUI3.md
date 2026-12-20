@@ -4,10 +4,10 @@ This distribution is a third-party modified version of
 [BililiveRecorder/BililiveRecorder](https://github.com/BililiveRecorder/BililiveRecorder), also
 known as mikufans 录播姬.
 
-- Upstream baseline: `dev@3e388e628f870b2105ef898f7fa1740983fa7e00`
-- Original project copyright: Copyright © 2018–2025 Genteure and contributors
+- Upstream baseline: `v2.20.0 (a27640a33bcc35e09c76111c14e1d3627805e483)`
+- Original project copyright: Copyright © 2018–2026 Genteure and contributors
 - Initial WinUI 3 refactor: 2026-07-18
-- WinUI 3, recording configuration, logging and media tool fixes: 2026-12-21
+- WinUI 3, recording configuration, network binding, logging and media tool changes: 2026-12-21
 - WinUI 3 fork: <https://github.com/fimore/BililiveRecorder>
 - License: GNU General Public License v3.0
 

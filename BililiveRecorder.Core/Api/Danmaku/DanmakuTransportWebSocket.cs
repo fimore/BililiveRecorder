@@ -70,13 +70,13 @@ namespace BililiveRecorder.Core.Api.Danmaku
             var b = new UriBuilder(this.Scheme, host, port, "/sub");
 
             // 连接超时 10 秒
-            var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             cts.CancelAfter(TimeSpan.FromSeconds(10));
 
 #if NET8_0_OR_GREATER
             if (!string.IsNullOrWhiteSpace(this.bindAddress))
             {
-                var handler = HttpClientWithBindAddress.CreateHandler(this.bindAddress, useProxy: false);
+                var handler = HttpClientWithBindAddress.CreateHandler(this.bindAddress, useProxy: false, family: allowedAddressFamily);
                 using var invoker = new HttpMessageInvoker(handler, disposeHandler: true);
                 await this.socket.ConnectAsync(b.Uri, invoker, cts.Token).ConfigureAwait(false);
             }

@@ -221,7 +221,8 @@ namespace BililiveRecorder.Core.Recording
             var handler = Api.Http.HttpClientWithBindAddress.CreateHandler(
                 this.room.RoomConfig.NetworkTransportBindAddress,
                 this.room.RoomConfig.NetworkTransportUseSystemProxy,
-                allowAutoRedirect: false);
+                allowAutoRedirect: false,
+                family: this.room.RoomConfig.NetworkTransportAllowedAddressFamily);
 
             var httpClient = new HttpClient(handler);
             var headers = httpClient.DefaultRequestHeaders;
@@ -418,9 +419,14 @@ namespace BililiveRecorder.Core.Recording
                     originalUri = new Uri(fullUrl);
                 }
 
-                if (allowedAddressFamily == AllowedAddressFamily.System)
+                // A bound socket already restricts DNS to its address family. Do not randomly
+                // select an incompatible remote IP on dual-stack CDNs.
+                if (allowedAddressFamily == AllowedAddressFamily.System
+#if NET8_0_OR_GREATER
+                    || !string.IsNullOrWhiteSpace(this.room.RoomConfig.NetworkTransportBindAddress)
+#endif
+                    )
                 {
-                    this.logger.Debug("NetworkTransportAllowedAddressFamily is System");
                     request = new HttpRequestMessage(HttpMethod.Get, originalUri);
 
                     streamHostInfoBuilder.Append(originalUri.Host);
@@ -437,6 +443,8 @@ namespace BililiveRecorder.Core.Recording
                         _ => false
                     }).ToArray();
 
+                    if (filtered.Length == 0)
+                        throw new InvalidOperationException("DNS 没有返回符合要求的 IP 地址");
                     var selected = filtered[this.random.Next(filtered.Length)];
 
                     this.logger.Debug("指定直播服务器地址 {DnsHost}: {SelectedIp}, Allowed: {AllowedAddressFamily}, {IPAddresses}", originalUri.DnsSafeHost, selected, allowedAddressFamily, ips);
@@ -445,11 +453,6 @@ namespace BililiveRecorder.Core.Recording
                     streamHostInfoBuilder.Append(" [");
                     streamHostInfoBuilder.Append(selected);
                     streamHostInfoBuilder.Append(']');
-
-                    if (selected is null)
-                    {
-                        throw new Exception("DNS 没有返回符合要求的 IP 地址");
-                    }
 
                     var builder = new UriBuilder(originalUri)
                     {

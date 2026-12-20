@@ -15,7 +15,7 @@
 > [!NOTE]
 > This fork contains an **unofficial native WinUI 3 desktop refactor** based on
 > [BililiveRecorder/BililiveRecorder](https://github.com/BililiveRecorder/BililiveRecorder)
-> `dev@3e388e6`. The recorder, FLV repair, and media-processing core continue to use
+> `v2.20.0`. The recorder, FLV repair, and media-processing core continue to use
 > `BililiveRecorder.Core`, `BililiveRecorder.Flv`, and `BililiveRecorder.ToolBox`.
 > See [the WinUI 3 release documentation](BililiveRecorder.WinUI/README.md) for scope,
 > attribution, installation, and build instructions. This is not an upstream official release.

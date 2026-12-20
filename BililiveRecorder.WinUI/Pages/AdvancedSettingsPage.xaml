@@ -37,12 +37,30 @@
                     </ComboBox>
                     <ToggleSwitch Header="使用主播 UID 认证弹幕服务器" IsOn="{Binding GlobalConfig.DanmakuAuthenticateWithStreamerUid, Mode=TwoWay}" />
                     <ToggleSwitch Header="使用系统代理" IsOn="{Binding GlobalConfig.NetworkTransportUseSystemProxy, Mode=TwoWay}" />
-                    <ComboBox x:Name="AddressFamilyBox" Header="允许的 IP 网络类型" HorizontalAlignment="Left" MinWidth="260" SelectionChanged="AddressFamilyBox_SelectionChanged">
+                    <ComboBox x:Name="AddressFamilyBox" Header="允许的 IP 网络类型" HorizontalAlignment="Left" MinWidth="260" SelectionChanged="BindingInput_Changed">
                         <ComboBoxItem Tag="System" Content="系统默认" />
                         <ComboBoxItem Tag="Any" Content="IPv4 与 IPv6" />
                         <ComboBoxItem Tag="Ipv4" Content="仅 IPv4" />
                         <ComboBoxItem Tag="Ipv6" Content="仅 IPv6" />
                     </ComboBox>
+                    <StackPanel Spacing="6">
+                        <Grid ColumnSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox x:Name="BindAddressBox" Header="绑定网卡或本地 IP" TextChanged="BindingInput_Changed"
+                                     PlaceholderText="输入网卡名称、IPv4 或 IPv6 地址" />
+                            <DropDownButton Grid.Column="1" VerticalAlignment="Bottom" Content="选择网卡">
+                                <DropDownButton.Flyout>
+                                    <MenuFlyout Opening="AdapterMenu_Opening" />
+                                </DropDownButton.Flyout>
+                            </DropDownButton>
+                        </Grid>
+                        <TextBlock Style="{StaticResource PageSubtitleStyle}" Text="用于直播 API、录制流和弹幕的新连接。留空由系统自动选择。" />
+                        <TextBlock x:Name="BindingErrorText" TextWrapping="Wrap" Visibility="Collapsed"
+                                   Foreground="{ThemeResource SystemFillColorCriticalBrush}" AutomationProperties.LiveSetting="Polite" />
+                    </StackPanel>
                     <TextBox Header="直播 API Host" PlaceholderText="https://api.live.bilibili.com" Text="{Binding GlobalConfig.LiveApiHost, Mode=TwoWay}" />
                 </StackPanel>
             </Border>

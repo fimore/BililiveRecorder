@@ -6,7 +6,6 @@ using System.Net;
 using System.Net.Sockets;
 using System.Threading;
 using System.Threading.Tasks;
-using BililiveRecorder.Core.Api.Http;
 using BililiveRecorder.Core.Config;
 using Nerdbank.Streams;
 
@@ -28,70 +27,68 @@ namespace BililiveRecorder.Core.Api.Danmaku
             if (this.stream is not null)
                 throw new InvalidOperationException("Tcp socket is connected.");
 
-            var tcp = new TcpClient();
+            var localAddress = NetworkBinding.ResolveRequired(this.bindAddress, allowedAddressFamily);
+            if (localAddress is null && allowedAddressFamily is AllowedAddressFamily.System or AllowedAddressFamily.Any)
+                return await ConnectToAsync(null).ConfigureAwait(false);
 
-            if (!string.IsNullOrWhiteSpace(this.bindAddress))
+#if NET8_0_OR_GREATER
+            var ips = await Dns.GetHostAddressesAsync(host, cancellationToken).ConfigureAwait(false);
+#else
+            var ips = await Dns.GetHostAddressesAsync(host).ConfigureAwait(false);
+#endif
+            var filtered = ips.Where(ip => NetworkBinding.Matches(ip, allowedAddressFamily)
+                && (localAddress is null || ip.AddressFamily == localAddress.AddressFamily)).ToArray();
+            if (filtered.Length == 0)
+                throw new InvalidOperationException("DNS did not return any IP addresses matching the allowed address family.");
+
+            int startIndex;
+            lock (random)
+                startIndex = random.Next(filtered.Length);
+
+            SocketException? lastException = null;
+            for (var i = 0; i < filtered.Length; i++)
             {
-                var localAddress = HttpClientWithBindAddress.ResolveBindAddress(this.bindAddress);
-                if (localAddress is not null)
+                try
                 {
-                    tcp.Client.Bind(new IPEndPoint(localAddress, 0));
+                    return await ConnectToAsync(filtered[(startIndex + i) % filtered.Length]).ConfigureAwait(false);
+                }
+                catch (SocketException ex)
+                {
+                    lastException = ex;
                 }
             }
 
-            var localFamily = (tcp.Client.LocalEndPoint as IPEndPoint)?.Address?.AddressFamily;
+            throw new InvalidOperationException("Failed to connect to any resolved IP address.", lastException);
 
-            if (localFamily is null && (allowedAddressFamily == AllowedAddressFamily.System || allowedAddressFamily == AllowedAddressFamily.Any))
+            async Task<PipeReader> ConnectToAsync(IPAddress? ip)
             {
-                await tcp.ConnectAsync(host, port).ConfigureAwait(false);
-            }
-            else
-            {
-                var ips = await Dns.GetHostAddressesAsync(host).ConfigureAwait(false);
-
-                var filtered = ips.Where(x =>
+                cancellationToken.ThrowIfCancellationRequested();
+                // Each retry needs a fresh, explicitly bound socket of the right family.
+                var tcp = ip is null ? new TcpClient() : new TcpClient(ip.AddressFamily);
+                try
                 {
-                    if (localFamily is not null && x.AddressFamily != localFamily.Value)
-                        return false;
-
-                    return allowedAddressFamily switch
-                    {
-                        AllowedAddressFamily.Ipv4 => x.AddressFamily == AddressFamily.InterNetwork,
-                        AllowedAddressFamily.Ipv6 => x.AddressFamily == AddressFamily.InterNetworkV6,
-                        _ => true, // System/Any
-                    };
-                }).ToArray();
-
-                if (filtered.Length == 0)
-                    throw new InvalidOperationException("DNS did not return any IP addresses matching the allowed address family.");
-
-                int startIndex;
-                lock (random)
-                    startIndex = random.Next(filtered.Length);
-
-                Exception? lastException = null;
-                for (var i = 0; i < filtered.Length; i++)
-                {
-                    var ip = filtered[(startIndex + i) % filtered.Length];
-                    try
-                    {
+                    if (localAddress is not null)
+                        tcp.Client.Bind(new IPEndPoint(localAddress, 0));
+#if NET8_0_OR_GREATER
+                    if (ip is null)
+                        await tcp.ConnectAsync(host, port, cancellationToken).ConfigureAwait(false);
+                    else
+                        await tcp.ConnectAsync(ip, port, cancellationToken).ConfigureAwait(false);
+#else
+                    if (ip is null)
+                        await tcp.ConnectAsync(host, port).ConfigureAwait(false);
+                    else
                         await tcp.ConnectAsync(ip, port).ConfigureAwait(false);
-                        lastException = null;
-                        break;
-                    }
-                    catch (Exception ex)
-                    {
-                        lastException = ex;
-                    }
+#endif
+                    this.stream = tcp.GetStream();
+                    return this.stream.UsePipeReader();
                 }
-
-                if (lastException is not null)
-                    throw new InvalidOperationException("Failed to connect to any resolved IP address.", lastException);
+                catch
+                {
+                    tcp.Dispose();
+                    throw;
+                }
             }
-
-            var networkStream = tcp.GetStream();
-            this.stream = networkStream;
-            return networkStream.UsePipeReader();
         }
 
         public void Dispose() => this.stream?.Dispose();

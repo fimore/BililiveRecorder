@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using BililiveRecorder.Core;
+using BililiveRecorder.Core.Api;
 using BililiveRecorder.Core.Config;
 using BililiveRecorder.Core.Config.V3;
 using BililiveRecorder.DependencyInjection;
@@ -151,6 +152,41 @@ public sealed class RecorderSession : INotifyPropertyChanged, IDisposable
         var saved = Recorder?.Config.LastSaveSucceeded == true;
         StatusMessage = saved ? $"配置已保存 · {DateTime.Now:HH:mm:ss}" : SaveError;
         return saved;
+    }
+
+    public bool SaveAdvancedSettings(string? address, AllowedAddressFamily family, out string? bindingError)
+    {
+        bindingError = null;
+        if (GlobalConfig is not { } config)
+        {
+            StatusMessage = "请先打开一个录播工作目录。";
+            return false;
+        }
+
+        var value = address?.Trim() ?? string.Empty;
+        if (value.Length > 0 && NetworkBinding.Resolve(value, family) is null)
+        {
+            bindingError = "找不到符合所选 IP 类型的本地地址。请检查网卡或 IP，或留空以自动选择。";
+            StatusMessage = "未保存，请检查网卡或本地 IP。";
+            return false;
+        }
+
+        // Keep incomplete edits out of the live transports and the exit-time autosave.
+        var originalFamily = config.OptionalNetworkTransportAllowedAddressFamily;
+        var originalAddress = config.OptionalNetworkTransportBindAddress;
+        if (family != config.NetworkTransportAllowedAddressFamily)
+            config.NetworkTransportAllowedAddressFamily = family;
+        if (value.Length == 0)
+            config.HasNetworkTransportBindAddress = false;
+        else if (value != config.NetworkTransportBindAddress)
+            config.NetworkTransportBindAddress = value;
+
+        if (Save())
+            return true;
+
+        config.OptionalNetworkTransportAllowedAddressFamily = originalFamily;
+        config.OptionalNetworkTransportBindAddress = originalAddress;
+        return false;
     }
 
     private SessionLoadResult Fail(string message)

@@ -1,3 +1,4 @@
+using BililiveRecorder.Core.Api;
 using BililiveRecorder.Core.Config;
 using BililiveRecorder.WinUI.Controls;
 using BililiveRecorder.WinUI.Services;
@@ -36,6 +37,7 @@ public sealed partial class AdvancedSettingsPage : Page
             AllowedAddressFamily.Ipv6 => 3,
             _ => 0,
         };
+        BindAddressBox.Text = Session.GlobalConfig.NetworkTransportBindAddress ?? string.Empty;
         CookieBox.Password = Session.GlobalConfig.Cookie ?? string.Empty;
         isSynchronizing = false;
     }
@@ -47,11 +49,26 @@ public sealed partial class AdvancedSettingsPage : Page
             Session.GlobalConfig.DanmakuTransport = mode;
     }
 
-    private void AddressFamilyBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    private void BindingInput_Changed(object sender, RoutedEventArgs e)
     {
-        if (!isSynchronizing && Session.GlobalConfig is not null && AddressFamilyBox.SelectedItem is ComboBoxItem item
-            && Enum.TryParse<AllowedAddressFamily>(item.Tag as string, out var family))
-            Session.GlobalConfig.NetworkTransportAllowedAddressFamily = family;
+        if (!isSynchronizing && BindingErrorText is not null)
+            BindingErrorText.Visibility = Visibility.Collapsed;
+    }
+
+    private void AdapterMenu_Opening(object sender, object e)
+    {
+        var menu = (MenuFlyout)sender;
+        menu.Items.Clear();
+        var reset = new MenuFlyoutItem { Text = "自动选择（不绑定）" };
+        reset.Click += (_, _) => BindAddressBox.Text = string.Empty;
+        menu.Items.Add(reset);
+        foreach (var name in NetworkBinding.GetAddresses().Select(item => item.Name)
+                     .Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(name => name))
+        {
+            var item = new MenuFlyoutItem { Text = name };
+            item.Click += (_, _) => BindAddressBox.Text = name;
+            menu.Items.Add(item);
+        }
     }
 
     private void CookieBox_PasswordChanged(object sender, RoutedEventArgs e)
@@ -70,7 +87,21 @@ public sealed partial class AdvancedSettingsPage : Page
                 return;
             }
         }
-        Session.Save();
+        if (AddressFamilyBox.SelectedItem is not ComboBoxItem item
+            || !Enum.TryParse<AllowedAddressFamily>(item.Tag as string, out var family))
+        {
+            SaveHintText.Text = "请选择允许的 IP 网络类型。";
+            return;
+        }
+        if (Session.SaveAdvancedSettings(BindAddressBox.Text, family, out var error))
+            BindAddressBox.Text = Session.GlobalConfig?.NetworkTransportBindAddress ?? string.Empty;
+        BindingErrorText.Text = error ?? string.Empty;
+        BindingErrorText.Visibility = error is null ? Visibility.Collapsed : Visibility.Visible;
+        if (error is not null)
+        {
+            BindAddressBox.Focus(FocusState.Programmatic);
+            BindingErrorText.StartBringIntoView();
+        }
         SaveHintText.Text = Session.StatusMessage;
     }
 }

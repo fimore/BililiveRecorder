@@ -5,10 +5,10 @@ This setup installs an unofficial native WinUI 3 interface refactor based on:
 https://github.com/BililiveRecorder/BililiveRecorder
 
 Upstream project: mikufans 录播姬 / BililiveRecorder
-Upstream baseline: dev@3e388e628f870b2105ef898f7fa1740983fa7e00
-Original copyright: Copyright (C) 2018-2025 Genteure and contributors
+Upstream baseline: v2.20.0 (a27640a33bcc35e09c76111c14e1d3627805e483)
+Original copyright: Copyright (C) 2018-2026 Genteure and contributors
 Initial WinUI 3 refactor: 2026-07-18
-Desktop, recorder and media tool fixes: 2026-12-21
+Desktop, recorder, network binding and media tool changes: 2026-12-21
 Modified source: https://github.com/fimore/BililiveRecorder
 License: GNU General Public License version 3
 
@@ -16,6 +16,6 @@ The recording, FLV repair, and media-processing core continues to use
 BililiveRecorder.Core, BililiveRecorder.Flv, and BililiveRecorder.ToolBox.
 This modified distribution is not an official upstream release.
 
-本安装程序是基于 BililiveRecorder/BililiveRecorder 制作的非官方原生 WinUI 3
+本安装程序是基于 BililiveRecorder/BililiveRecorder v2.20.0 制作的非官方原生 WinUI 3
 界面重构版。录制、FLV 修复和媒体处理核心基于原项目，并修复了配置保存、
 日志和媒体处理等问题。本修改版不是上游官方发行版，继续依据 GNU GPL v3 发布。

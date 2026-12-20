@@ -19,10 +19,10 @@
                     <Border Width="76" Height="76" CornerRadius="20" Background="{ThemeResource AccentFillColorSecondaryBrush}">
                         <FontIcon HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="38" Glyph="&#xE768;" />
                     </Border>
-                    <TextBlock FontSize="24" FontWeight="SemiBold" Text="BililiveRecorder" />
-                    <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Native WinUI 3 · Windows App SDK 2.2" />
-                    <TextBlock MaxWidth="640" Text="本版本基于开源项目 BililiveRecorder/BililiveRecorder 的 dev@3e388e6 进行原生 WinUI 3 桌面界面重构。录制核心继续沿用 BililiveRecorder.Core、BililiveRecorder.Flv 和 BililiveRecorder.ToolBox。此版本为第三方修改版，并非上游官方发布。" TextAlignment="Center" TextWrapping="Wrap" />
-                    <TextBlock MaxWidth="640" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="GNU GPL v3 · 原项目 Copyright © 2018–2025 Genteure 及贡献者 · WinUI 3 修改日期 2026-12-21" TextAlignment="Center" TextWrapping="Wrap" />
+                    <TextBlock FontSize="24" FontWeight="SemiBold" HorizontalAlignment="Center" Text="BililiveRecorder" />
+                    <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" HorizontalAlignment="Center" Text="{x:Bind VersionText}" TextWrapping="Wrap" TextAlignment="Center" />
+                    <TextBlock MaxWidth="640" Text="本版本基于开源项目 BililiveRecorder/BililiveRecorder 的 v2.20.0 进行原生 WinUI 3 桌面界面重构。录制核心继续沿用 BililiveRecorder.Core、BililiveRecorder.Flv 和 BililiveRecorder.ToolBox。此版本为第三方修改版，并非上游官方发布。" TextAlignment="Center" TextWrapping="Wrap" />
+                    <TextBlock MaxWidth="640" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="GNU GPL v3 · 原项目 Copyright © 2018–2026 Genteure 及贡献者 · WinUI 3 修改日期 2026-12-21" TextAlignment="Center" TextWrapping="Wrap" />
                     <StackPanel HorizontalAlignment="Center" Orientation="Horizontal" Spacing="8">
                         <HyperlinkButton Content="WinUI 3 重构源码" NavigateUri="https://github.com/fimore/BililiveRecorder" />
                         <HyperlinkButton Content="上游 BililiveRecorder 项目" NavigateUri="https://github.com/BililiveRecorder/BililiveRecorder" />
