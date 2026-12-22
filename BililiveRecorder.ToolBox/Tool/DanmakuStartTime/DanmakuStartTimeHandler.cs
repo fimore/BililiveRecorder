@@ -30,9 +30,11 @@ namespace BililiveRecorder.ToolBox.Tool.DanmakuStartTime
                             using var file = File.Open(input, FileMode.Open, FileAccess.Read, FileShare.Read);
                             using var reader = XmlReader.Create(file);
                             var (time, _) = ReadRecordInfo(reader, cancellationToken);
-                            // A valid header alone does not make a truncated recording mergeable.
-                            while (reader.Read())
-                                cancellationToken.ThrowIfCancellationRequested();
+                            while (DanmakuXml.MoveToEntry(reader, cancellationToken))
+                            {
+                                DanmakuXml.ReadTimestamp(reader, TimeSpan.Zero);
+                                reader.Skip();
+                            }
                             return time;
                         }, cancellationToken).ConfigureAwait(false);
                         result.Add(new DanmakuStartTimeResponse.DanmakuStartTime { Path = input, StartTime = start });

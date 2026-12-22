@@ -27,8 +27,17 @@ namespace BililiveRecorder.Core.Recording
 
         public override void SplitOutput() { }
 
-        protected override void StartRecordingLoop(Stream stream)
+        protected override async Task StartRecordingLoopAsync(Stream stream)
         {
+            // Raw mode cannot validate the codec, but an empty response is still a
+            // failed start. Keep the first read for the writer, including short reads.
+            var buffer = new byte[1024 * 8];
+            this.timer.Start();
+            var count = await stream.ReadAsync(buffer, 0, buffer.Length, this.ct).ConfigureAwait(false);
+            this.ct.ThrowIfCancellationRequested();
+            if (count == 0)
+                throw new EndOfStreamException("直播流未返回任何数据。");
+
             var (fullPath, relativePath) = this.CreateFileName();
 
             try
@@ -44,32 +53,30 @@ namespace BililiveRecorder.Core.Recording
                 Qn = this.qn,
                 QnDescription = StreamQualityNumber.MapToString(this.qn),
             };
-            this.OnRecordFileOpening(this.fileOpeningEventArgs);
-
-            this.logger.Information("新建录制文件 {Path}", fullPath);
-
             var file = new FileStream(fullPath, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.Read);
-
-            _ = Task.Run(async () => await this.WriteStreamToFileAsync(stream, file).ConfigureAwait(false));
+            try
+            {
+                this.OnRecordFileOpening(this.fileOpeningEventArgs);
+                this.logger.Information("新建录制文件 {Path}", fullPath);
+                _ = Task.Run(() => this.WriteStreamToFileAsync(stream, file, buffer, count));
+            }
+            catch
+            {
+#if NET6_0_OR_GREATER
+                await file.DisposeAsync().ConfigureAwait(false);
+#else
+                file.Dispose();
+#endif
+                throw;
+            }
         }
 
-        private async Task WriteStreamToFileAsync(Stream stream, FileStream file)
+        private async Task WriteStreamToFileAsync(Stream stream, FileStream file, byte[] buffer, int bytesRead)
         {
             try
             {
-                var buffer = new byte[1024 * 8];
-                this.timer.Start();
-
-                while (!this.ct.IsCancellationRequested)
+                while (bytesRead > 0)
                 {
-#if NET6_0_OR_GREATER
-                    var bytesRead = await stream.ReadAsync(buffer, this.ct).ConfigureAwait(false);
-#else
-                    var bytesRead = await stream.ReadAsync(buffer, 0, buffer.Length, this.ct).ConfigureAwait(false);
-#endif
-                    if (bytesRead == 0)
-                        break;
-
                     Interlocked.Add(ref this.ioNetworkDownloadedBytes, bytesRead);
 
                     this.ioDiskStopwatch.Restart();
@@ -88,6 +95,10 @@ namespace BililiveRecorder.Core.Recording
                         this.ioDiskWrittenBytes += bytesRead;
                     }
                     this.ioDiskStopwatch.Reset();
+
+                    if (this.ct.IsCancellationRequested)
+                        break;
+                    bytesRead = await stream.ReadAsync(buffer, 0, buffer.Length, this.ct).ConfigureAwait(false);
                 }
             }
             catch (OperationCanceledException ex)

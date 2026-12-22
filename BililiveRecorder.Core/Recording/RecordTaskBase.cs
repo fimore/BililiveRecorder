@@ -136,10 +136,25 @@ namespace BililiveRecorder.Core.Recording
                 { }
             }), state: new WeakReference<Stream>(stream), useSynchronizationContext: false);
 
-            this.StartRecordingLoop(stream);
+            try
+            {
+                this.ct.ThrowIfCancellationRequested();
+                await this.StartRecordingLoopAsync(stream).ConfigureAwait(false);
+            }
+            catch
+            {
+                // The loop only takes ownership after a successful start.
+                this.timer.Stop();
+#if NET6_0_OR_GREATER
+                await stream.DisposeAsync().ConfigureAwait(false);
+#else
+                stream.Dispose();
+#endif
+                throw;
+            }
         }
 
-        protected abstract void StartRecordingLoop(Stream stream);
+        protected abstract Task StartRecordingLoopAsync(Stream stream);
 
         private void Timer_Elapsed_TriggerIOStats(object? sender, ElapsedEventArgs e)
         {

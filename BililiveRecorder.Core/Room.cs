@@ -14,7 +14,6 @@ using BililiveRecorder.Core.Danmaku;
 using BililiveRecorder.Core.Event;
 using BililiveRecorder.Core.Recording;
 using BililiveRecorder.Core.Scripting;
-using BililiveRecorder.Core.Templating;
 using Microsoft.Extensions.DependencyInjection;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
@@ -31,7 +30,9 @@ namespace BililiveRecorder.Core
         private const int HR_ERROR_DISK_FULL = unchecked((int)0x80070070);
 
         private readonly object recordStartLock = new object();
-        private readonly SemaphoreSlim recordRetryDelaySemaphoreSlim = new SemaphoreSlim(1, 1);
+        // Owned under recordStartLock. A pending retry also gates timer-driven starts.
+        private CancellationTokenSource? pendingRetry;
+        private bool sessionStarted;
         private readonly Timer timer;
 
         private readonly IServiceScope scope;
@@ -98,8 +99,13 @@ namespace BililiveRecorder.Core
 
             _ = Task.Run(async () =>
             {
-                await Task.Delay(1500 + (initDelayFactor * 500));
-                this.timer.Start();
+                await Task.Delay(1500 + (initDelayFactor * 500), this.ct);
+                lock (this.recordStartLock)
+                {
+                    if (this.disposedValue)
+                        return;
+                    this.timer.Start();
+                }
                 await this.RefreshRoomInfoAsync();
             });
         }
@@ -153,6 +159,7 @@ namespace BililiveRecorder.Core
             lock (this.recordStartLock)
             {
                 this.AutoRecordForThisSession = true;
+                this.CancelPendingRetry();
 
                 _ = Task.Run(() =>
                 {
@@ -177,6 +184,7 @@ namespace BililiveRecorder.Core
             lock (this.recordStartLock)
             {
                 this.AutoRecordForThisSession = false;
+                this.CancelPendingRetry();
 
                 if (this.recordTask == null)
                     return;
@@ -266,10 +274,10 @@ namespace BililiveRecorder.Core
                 if (this.disposedValue)
                     return;
 
-                if (!this.Streaming)
+                if (!this.Streaming || !this.AutoRecordForThisSession)
                     return;
 
-                if (this.recordTask != null)
+                if (this.recordTask != null || this.pendingRetry != null)
                     return;
 
                 try
@@ -294,6 +302,7 @@ namespace BililiveRecorder.Core
                 task.RecordFileClosed += this.RecordTask_RecordFileClosed;
                 task.RecordSessionEnded += this.RecordTask_RecordSessionEnded;
                 this.recordTask = task;
+                this.sessionStarted = false;
                 this.Stats.Reset();
                 this.OnPropertyChanged(nameof(this.Recording));
 
@@ -304,99 +313,98 @@ namespace BililiveRecorder.Core
                         if (!skipFetchRoomInfo)
                             await this.FetchRoomInfoAsync();
 
-                        await this.recordTask.StartAsync();
+                        if (this.disposedValue || !this.Streaming || !this.AutoRecordForThisSession)
+                        {
+                            this.FinishFailedStart(task, null);
+                            return;
+                        }
+                        await task.StartAsync();
                     }
                     catch (NoMatchingQnValueException)
                     {
-                        this.recordTask = null;
-                        this.OnPropertyChanged(nameof(this.Recording));
-
-                        // 无匹配的画质，重试录制之前等待更长时间
-                        _ = Task.Run(() => this.RestartAfterRecordTaskFailedAsync(RestartRecordingReason.NoMatchingQnValue));
-
-                        return;
+                        this.FinishFailedStart(task, RestartRecordingReason.NoMatchingQnValue);
                     }
                     catch (Exception ex)
                     {
                         this.logger.Write(ex is ExecutionRejectedException ? LogEventLevel.Verbose : LogEventLevel.Warning, ex, "启动录制出错");
 
-                        this.recordTask = null;
-                        this.OnPropertyChanged(nameof(this.Recording));
-
+                        RestartRecordingReason? retry = RestartRecordingReason.GenericRetry;
                         if (ex is IOException ioex && (ioex.HResult == HR_ERROR_DISK_FULL || ioex.HResult == HR_ERROR_HANDLE_DISK_FULL))
                         {
                             this.logger.Warning("因为硬盘空间已满，本次不再自动重试启动录制。");
-                            return;
+                            retry = null;
                         }
-                        else if (ex is BilibiliApiResponseCodeNotZeroException notzero && notzero.Code == 19002005)
+                        else if (ex is BilibiliApiResponseCodeNotZeroException { Code: 19002005 })
                         {
-                            // 房间已加密
                             this.logger.Warning("房间已加密，无密码获取不到直播流，本次不再自动重试启动录制。");
-                            return;
+                            retry = null;
                         }
-                        else
-                        {
-                            // 请求直播流出错时的重试逻辑
-                            _ = Task.Run(() => this.RestartAfterRecordTaskFailedAsync(RestartRecordingReason.GenericRetry));
-                            return;
-                        }
+                        this.FinishFailedStart(task, retry);
                     }
-
-                    RecordSessionStarted?.Invoke(this, new RecordSessionStartedEventArgs(this)
-                    {
-                        SessionId = this.recordTask.SessionId,
-                        Qn = this.recordTask.Qn,
-                        QnDescription = StreamQualityNumber.MapToString(this.recordTask.Qn),
-                    });
                 });
             }
         }
 
-        ///
-        private async Task RestartAfterRecordTaskFailedAsync(RestartRecordingReason restartRecordingReason)
+        private void FinishFailedStart(IRecordTask task, RestartRecordingReason? reason)
         {
-            if (this.disposedValue)
-                return;
-            if (!this.Streaming || !this.AutoRecordForThisSession)
+            lock (this.recordStartLock)
+            {
+                if (this.recordTask != task)
+                    return;
+
+                this.recordTask = null;
+                if (reason.HasValue)
+                    this.ScheduleRetry(reason.Value);
+            }
+            this.OnPropertyChanged(nameof(this.Recording));
+        }
+
+        // Register the delay before releasing recordStartLock so polling cannot bypass it.
+        private void ScheduleRetry(RestartRecordingReason reason)
+        {
+            if (this.disposedValue || !this.Streaming || !this.AutoRecordForThisSession ||
+                this.recordTask != null || this.pendingRetry != null)
                 return;
 
+            var delay = reason == RestartRecordingReason.NoMatchingQnValue
+                ? this.RoomConfig.TimingStreamRetryNoQn * 1000L
+                : this.RoomConfig.TimingStreamRetry;
+            var retry = new CancellationTokenSource();
+            this.pendingRetry = retry;
+            _ = this.RetryRecordingAsync(retry, (int)Math.Min(int.MaxValue, Math.Max(1, delay)));
+        }
+
+        private void CancelPendingRetry()
+        {
+            var retry = this.pendingRetry;
+            this.pendingRetry = null;
+            retry?.Cancel();
+        }
+
+        private async Task RetryRecordingAsync(CancellationTokenSource retry, int delay)
+        {
             try
             {
-                if (!await this.recordRetryDelaySemaphoreSlim.WaitAsync(0).ConfigureAwait(false))
-                    return;
-
-                try
+                await Task.Delay(delay, retry.Token).ConfigureAwait(false);
+                lock (this.recordStartLock)
                 {
-                    var delay = restartRecordingReason switch
-                    {
-                        RestartRecordingReason.GenericRetry => this.RoomConfig.TimingStreamRetry,
-                        RestartRecordingReason.NoMatchingQnValue => this.RoomConfig.TimingStreamRetryNoQn * 1000,
-                        _ => throw new InvalidOperationException()
-                    };
-                    await Task.Delay((int)delay, this.ct).ConfigureAwait(false);
-                }
-                catch (TaskCanceledException)
-                {
-                    // 房间已经被删除
-                    return;
-                }
-                finally
-                {
-                    _ = this.recordRetryDelaySemaphoreSlim.Release();
-                }
+                    if (this.pendingRetry != retry)
+                        return;
 
-                // 如果状态是非直播中，跳过重试尝试。当状态切换到直播中时会开始新的录制任务。
-                if (!this.Streaming || !this.AutoRecordForThisSession)
-                    return;
-
-                // 启动录制时更新房间信息
-                if (this.Streaming && this.AutoRecordForThisSession)
-                    this.CreateAndStartNewRecordTask(skipFetchRoomInfo: false);
+                    this.pendingRetry = null;
+                    this.CreateAndStartNewRecordTask();
+                }
             }
+            catch (OperationCanceledException) when (retry.IsCancellationRequested) { }
             catch (Exception ex)
             {
                 this.logger.Write(ex is ExecutionRejectedException ? LogEventLevel.Verbose : LogEventLevel.Warning, ex, "重试开始录制时出错");
-                _ = Task.Run(() => this.RestartAfterRecordTaskFailedAsync(restartRecordingReason));
+                lock (this.recordStartLock)
+                    this.ScheduleRetry(RestartRecordingReason.GenericRetry);
+            }
+            finally
+            {
+                retry.Dispose();
             }
         }
 
@@ -511,6 +519,27 @@ namespace BililiveRecorder.Core
         ///
         private void RecordTask_RecordFileOpening(object? sender, RecordFileOpeningEventArgs e)
         {
+            // A 200 response, a partial FLV header or metadata alone is not a session.
+            // FileOpening is raised by the writer once for each part, in order.
+            bool firstFile;
+            lock (this.recordStartLock)
+            {
+                if (sender != this.recordTask)
+                    return;
+                firstFile = !this.sessionStarted;
+                this.sessionStarted = true;
+            }
+
+            if (firstFile)
+            {
+                RecordSessionStarted?.Invoke(this, new RecordSessionStartedEventArgs(this)
+                {
+                    SessionId = e.SessionId,
+                    Qn = e.Qn,
+                    QnDescription = e.QnDescription,
+                });
+            }
+
             if (this.RoomConfig.RecordDanmaku)
                 this.basicDanmakuWriter.EnableWithPath(Path.ChangeExtension(e.FullPath, "xml"), this);
             else
@@ -562,45 +591,48 @@ namespace BililiveRecorder.Core
         ///
         private void RecordTask_RecordSessionEnded(object? sender, EventArgs e)
         {
-            Guid id;
+            if (sender is not IRecordTask task)
+                return;
+
+            bool started;
+            bool resumeImmediately;
             lock (this.recordStartLock)
             {
-                id = this.recordTask?.SessionId ?? default;
+                if (this.recordTask != task)
+                    return;
+
+                started = this.sessionStarted;
+                resumeImmediately = started || this.nextRecordShouldUseRawMode;
                 this.recordTask = null;
-                _ = Task.Run(async () =>
+                if (!resumeImmediately)
                 {
-                    await Task.Yield();
-
-                    // 录制结束退出后的重试逻辑
-                    // 比 RestartAfterRecordTaskFailedAsync 少了等待时间
-
-                    // 如果状态是非直播中，跳过重试尝试。当状态切换到直播中时会开始新的录制任务。
-                    if (!this.Streaming || !this.AutoRecordForThisSession)
-                        return;
-
-                    try
-                    {
-                        // 开始录制前刷新房间信息
-                        if (this.Streaming && this.AutoRecordForThisSession)
-                            this.CreateAndStartNewRecordTask(skipFetchRoomInfo: false);
-                    }
-                    catch (Exception ex)
-                    {
-                        this.logger.Write(LogEventLevel.Warning, ex, "重试开始录制时出错");
-                        _ = Task.Run(() => this.RestartAfterRecordTaskFailedAsync(RestartRecordingReason.GenericRetry));
-                    }
-                });
+                    if (!this.disposedValue && this.Streaming && this.AutoRecordForThisSession)
+                        this.logger.Warning("直播流在写入有效媒体前结束，将按流重连间隔重试");
+                    this.ScheduleRetry(RestartRecordingReason.GenericRetry);
+                }
             }
 
             this.basicDanmakuWriter.Disable();
-
             this.OnPropertyChanged(nameof(this.Recording));
             this.Stats.Reset();
 
-            RecordSessionEnded?.Invoke(this, new RecordSessionEndedEventArgs(this)
+            if (started)
+                RecordSessionEnded?.Invoke(this, new RecordSessionEndedEventArgs(this) { SessionId = task.SessionId });
+
+            // Preserve immediate continuation after actual recordings and codec fallback.
+            if (resumeImmediately)
             {
-                SessionId = id
-            });
+                try
+                {
+                    this.CreateAndStartNewRecordTask();
+                }
+                catch (Exception ex)
+                {
+                    this.logger.Warning(ex, "重试开始录制时出错");
+                    lock (this.recordStartLock)
+                        this.ScheduleRetry(RestartRecordingReason.GenericRetry);
+                }
+            }
         }
 
         private string? DanmakuClient_BeforeHandshake(string json)
@@ -714,7 +746,11 @@ namespace BililiveRecorder.Core
                     }
                     else
                     {
-                        this.AutoRecordForThisSession = true;
+                        lock (this.recordStartLock)
+                        {
+                            this.CancelPendingRetry();
+                            this.AutoRecordForThisSession = true;
+                        }
                     }
                     break;
                 case nameof(this.Title):
@@ -746,6 +782,12 @@ namespace BililiveRecorder.Core
                         // 启动录制时更新一次房间信息
                         if (this.Streaming && this.AutoRecordForThisSession)
                             this.CreateAndStartNewRecordTask(skipFetchRoomInfo: false);
+                    }
+                    else
+                    {
+                        // Do not stop an active recording when only monitoring is disabled.
+                        lock (this.recordStartLock)
+                            this.CancelPendingRetry();
                     }
                     break;
                 default:
@@ -783,6 +825,11 @@ namespace BililiveRecorder.Core
                 if (disposing)
                 {
                     // dispose managed state (managed objects)
+                    lock (this.recordStartLock)
+                    {
+                        this.CancelPendingRetry();
+                        this.timer.Dispose();
+                    }
                     this.cts.Cancel();
                     this.cts.Dispose();
                     this.recordTask?.RequestStop();

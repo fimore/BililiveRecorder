@@ -94,7 +94,7 @@ namespace BililiveRecorder.Core.Recording
 
         public override void SplitOutput() => this.splitFileRule.SetSplitBeforeFlag();
 
-        protected override void StartRecordingLoop(Stream stream)
+        protected override Task StartRecordingLoopAsync(Stream stream)
         {
             var pipe = new Pipe(new PipeOptions(useSynchronizationContext: false));
 
@@ -120,6 +120,7 @@ namespace BililiveRecorder.Core.Recording
             _ = Task.Run(async () => await this.FillPipeAsync(stream, pipe.Writer).ConfigureAwait(false));
 
             _ = Task.Run(this.RecordingLoopAsync);
+            return Task.CompletedTask;
         }
 
         private async Task FillPipeAsync(Stream stream, PipeWriter writer)
@@ -310,11 +311,17 @@ namespace BililiveRecorder.Core.Recording
                 { _ = Directory.CreateDirectory(Path.GetDirectoryName(paths.fullPath)!); }
                 catch (Exception) { }
 
-                this.last_path = paths.fullPath;
-                var state = this.OnNewFile(paths);
-
                 var stream = new FileStream(paths.fullPath, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.Read);
-                return (stream, state);
+                try
+                {
+                    this.last_path = paths.fullPath;
+                    return (stream, this.OnNewFile(paths));
+                }
+                catch
+                {
+                    stream.Dispose();
+                    throw;
+                }
             }
 
             public Stream CreateAccompanyingTextLogStream()

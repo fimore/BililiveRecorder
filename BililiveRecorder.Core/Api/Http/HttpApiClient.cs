@@ -48,7 +48,8 @@ namespace BililiveRecorder.Core.Api.Http
 
         private void UpdateHttpClient()
         {
-            var handler = HttpClientWithBindAddress.CreateHandler(this.config.NetworkTransportBindAddress, false,
+            var handler = HttpClientWithBindAddress.CreateHandler(this.config.NetworkTransportBindAddress,
+                useProxy: this.config.NetworkTransportUseSystemProxy,
                 family: this.config.NetworkTransportAllowedAddressFamily);
 
             var client = new HttpClient(handler)
@@ -88,6 +89,7 @@ namespace BililiveRecorder.Core.Api.Http
         private void Config_PropertyChanged(object? sender, PropertyChangedEventArgs e)
         {
             if (e.PropertyName is nameof(this.config.Cookie) or nameof(this.config.TimingApiTimeout)
+                or nameof(this.config.NetworkTransportUseSystemProxy)
                 or nameof(this.config.NetworkTransportBindAddress) or nameof(this.config.NetworkTransportAllowedAddressFamily))
                 this.UpdateHttpClient();
         }

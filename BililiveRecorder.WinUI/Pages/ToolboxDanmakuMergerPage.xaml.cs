@@ -5,6 +5,7 @@ using BililiveRecorder.WinUI.ViewModels;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Windows.Storage.Pickers;
+using AppPickers = Microsoft.Windows.Storage.Pickers;
 
 namespace BililiveRecorder.WinUI.Pages;
 
@@ -78,20 +79,25 @@ public sealed partial class ToolboxDanmakuMergerPage : Page
             return;
         }
 
-        var picker = new FileSavePicker
-        {
-            SuggestedStartLocation = PickerLocationId.DocumentsLibrary,
-            SuggestedFileName = "merged-danmaku",
-        };
-        picker.FileTypeChoices.Add("XML 弹幕文件", [".xml"]);
-        InitializePicker(picker);
-        var output = await picker.PickSaveFileAsync();
-        if (output is null)
-            return;
-
         SetBusy(true, "正在合并弹幕文件…");
         try
         {
+            // Only ask for a path. The merger creates or replaces the target after validation.
+            var picker = new AppPickers.FileSavePicker(App.Current.MainWindow.AppWindow.Id)
+            {
+                SuggestedStartLocation = AppPickers.PickerLocationId.DocumentsLibrary,
+                SuggestedFileName = "merged-danmaku",
+                DefaultFileExtension = ".xml",
+                ShowOverwritePrompt = true,
+            };
+            picker.FileTypeChoices.Add("XML 弹幕文件", [".xml"]);
+            var output = await picker.PickSaveFileAsync();
+            if (output is null)
+            {
+                SetStatus("已取消", "未写入合并文件。", InfoBarSeverity.Informational);
+                return;
+            }
+
             var request = new DanmakuMergerRequest
             {
                 Inputs = ViewModel.Files.Select(item => item.Path).ToArray(),
