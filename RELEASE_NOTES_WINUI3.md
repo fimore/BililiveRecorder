@@ -15,11 +15,3 @@
 3. **校验文件**：`SHA256SUMS.txt` 包含上述两个文件的 SHA-256。安装包未进行 Authenticode 签名，Windows 可能显示 SmartScreen 提示。
 
 支持 Windows 10 1809 及以上版本、Windows 11，限 x64。已包含 .NET 8 和 Windows App SDK 运行库。
-
-## 验证与源码
-
-Windows x64 Release 回归测试：**436 项通过，0 项失败**。其中 Core 在 .NET 8 和 .NET Framework 4.8 下各通过 158 项，FLV 51 项、Web 7 项、桌面专项 62 项通过。原有手动弹幕测试在两个框架下各跳过一次。网络测试使用本机回环连接，未连接真实直播间。
-
-[本版完整源码](https://github.com/fimore/BililiveRecorder/tree/winui3-v2.20.0.2) · [与 2.20.0.1 对比](https://github.com/fimore/BililiveRecorder/compare/winui3-v2.20.0.1...winui3-v2.20.0.2) · [GNU GPL v3](https://github.com/fimore/BililiveRecorder/blob/winui3-v2.20.0.2/LICENSE)
-
-原项目版权归 Genteure 及贡献者所有。
