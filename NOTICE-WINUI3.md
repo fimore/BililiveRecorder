@@ -8,6 +8,7 @@ known as mikufans 录播姬.
 - Original project copyright: Copyright © 2018–2026 Genteure and contributors
 - Initial WinUI 3 refactor: 2026-07-18
 - WinUI 3, recording configuration, network binding, logging and media tool changes: 2026-12-21
+- Stream retry, system proxy and danmaku merge fixes: 2026-12-22
 - WinUI 3 fork: <https://github.com/fimore/BililiveRecorder>
 - License: GNU General Public License v3.0
 

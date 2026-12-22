@@ -9,6 +9,7 @@ Upstream baseline: v2.20.0 (a27640a33bcc35e09c76111c14e1d3627805e483)
 Original copyright: Copyright (C) 2018-2026 Genteure and contributors
 Initial WinUI 3 refactor: 2026-07-18
 Desktop, recorder, network binding and media tool changes: 2026-12-21
+Stream retry, system proxy and danmaku merge fixes: 2026-12-22
 Modified source: https://github.com/fimore/BililiveRecorder
 License: GNU General Public License version 3
 

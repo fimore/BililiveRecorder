@@ -9,6 +9,7 @@ Unofficial native Windows desktop interface refactor built with WinUI 3 and Wind
 - Original copyright: Copyright © 2018–2026 Genteure and contributors
 - Initial WinUI 3 refactor: 2026-07-18
 - v2.20.0 integration and network binding: 2026-12-21 ([release notes](https://github.com/fimore/BililiveRecorder/releases/tag/winui3-v2.20.0.1))
+- Stream retry, system proxy and danmaku merge fixes: 2026-12-22 ([release notes](https://github.com/fimore/BililiveRecorder/releases/tag/winui3-v2.20.0.2))
 - License: [GNU GPL v3.0](../LICENSE)
 
 This fork is a third-party modified version and is not an official upstream release. The recorder,
@@ -45,13 +46,13 @@ Install [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) and
 [Inno Setup 6](https://jrsoftware.org/isinfo.php), then run from the repository root:
 
 ```powershell
-.\installer\Build-WinUI3Installer.ps1 -Version 2.20.0.1
+.\installer\Build-WinUI3Installer.ps1 -Version 2.20.0.2
 ```
 
 Generated files are written to `artifacts/installer/`:
 
-- `BililiveRecorder-WinUI3-2.20.0.1-win-x64-setup.exe`
-- `BililiveRecorder-WinUI3-2.20.0.1-win-x64-portable.zip`
+- `BililiveRecorder-WinUI3-2.20.0.2-win-x64-setup.exe`
+- `BililiveRecorder-WinUI3-2.20.0.2-win-x64-portable.zip`
 - `SHA256SUMS.txt`
 
 Serial project evaluation is intentional because the legacy multi-target solution and GitVersion
